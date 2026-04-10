@@ -11,183 +11,405 @@
 
 ## 技术栈
 
-- **Go 1.21+**
-- **Gin** - HTTP 框架
-- **GORM** / **sqlx** - ORM
-- **PostgreSQL** - 主数据库
-- **Redis** - 缓存
-- **gRPC** - 远程过程调用
+| 组件 | 版本 | 说明 |
+|------|------|------|
+| Go | 1.21+ | 主要版本 |
+| Gin | 1.9.x | HTTP 框架 |
+| GORM | 1.25.x | ORM |
+| go-redis | 9.x | Redis 客户端 |
+| Zap | 1.26.x | 日志 |
+| Viper | 1.18.x | 配置管理 |
+| golang-jwt | 5.x | JWT 处理 |
 
-## 开发工作流
+---
 
-### 1. 项目结构
+## 一、项目结构
+
+### 标准目录结构
 
 ```
 my-service/
 ├── cmd/
 │   └── server/
-│       └── main.go           # 应用入口
+│       └── main.go              # 应用入口
 ├── internal/
 │   ├── config/
-│   │   └── config.go         # 配置
+│   │   └── config.go           # 配置管理
 │   ├── handler/
-│   │   ├── user.go           # HTTP 处理器
-│   │   └── health.go          # 健康检查
+│   │   ├── user.go             # HTTP 处理器
+│   │   └── health.go           # 健康检查
 │   ├── middleware/
-│   │   ├── auth.go           # 认证中间件
-│   │   ├── logging.go        # 日志中间件
-│   │   └── recovery.go       # 恢复中间件
+│   │   ├── auth.go             # 认证中间件
+│   │   ├── logging.go           # 日志中间件
+│   │   ├── recovery.go          # 恢复中间件
+│   │   └── ratelimit.go         # 限流中间件
 │   ├── model/
-│   │   ├── user.go           # 数据模型
-│   │   └── errors.go         # 错误定义
+│   │   ├── user.go             # 数据模型
+│   │   └── errors.go            # 错误定义
 │   ├── repository/
-│   │   └── user_repo.go      # 数据访问层
+│   │   └── user_repo.go        # 数据访问层
 │   ├── service/
-│   │   └── user_service.go   # 业务逻辑
+│   │   └── user_service.go     # 业务逻辑
+│   ├── dto/
+│   │   ├── request/            # 请求 DTO
+│   │   └── response/           # 响应 DTO
 │   └── router/
-│       └── router.go          # 路由定义
+│       └── router.go           # 路由定义
 ├── pkg/
 │   ├── database/
-│   │   └── postgres.go       # 数据库连接
-│   └── response/
-│       └── response.go        # 统一响应
+│   │   └── postgres.go         # 数据库连接
+│   ├── redis/
+│   │   └── redis.go            # Redis 连接
+│   ├── response/
+│   │   └── response.go         # 统一响应
+│   └── logger/
+│       └── logger.go           # 日志封装
+├── migrations/                  # 数据库迁移
+├── config.yaml                  # 配置文件
 ├── go.mod
 └── go.sum
 ```
 
-### 2. 编码规范
-
-#### 2.1 错误处理
+### go.mod 依赖
 
 ```go
-// 定义错误类型
-type NotFoundError struct {
-    Entity string
-    ID     any
+module my-service
+
+go 1.21
+
+require (
+    github.com/gin-gonic/gin v1.9.1
+    github.com/go-redis/redis/v9 v9.4.0
+    github.com/golang-jwt/jwt/v5 v5.2.0
+    github.com/spf13/viper v1.18.2
+    go.uber.org/zap v1.26.0
+    gorm.io/driver/postgres v1.5.4
+    gorm.io/gorm v1.25.5
+)
+```
+
+---
+
+## 二、编码规范
+
+### 2.1 命名规范
+
+```go
+// 结构体（PascalCase）
+type User struct {
+    ID        int64     `json:"id"`
+    Username  string    `json:"username"`
+    Email     string    `json:"email"`
+    CreatedAt time.Time `json:"createdAt"`
 }
 
-func (e *NotFoundError) Error() string {
-    return fmt.Sprintf("%s not found: %v", e.Entity, e.ID)
+// 接口（PascalCase，以 er 结尾）
+type UserService interface {
+    GetByID(ctx context.Context, id int64) (*User, error)
+    Create(ctx context.Context, req *CreateUserRequest) (*User, error)
 }
 
-// 使用错误包装
-func (s *UserService) GetByID(ctx context.Context, id string) (*User, error) {
-    user, err := s.repo.FindByID(ctx, id)
+// 错误变量（sentinel errors）
+var (
+    ErrUserNotFound     = errors.New("user not found")
+    ErrUserAlreadyExist = errors.New("user already exists")
+)
+
+// 常量（PascalCase 或 UPPER_SNAKE_CASE）
+const MaxPageSize = 100
+```
+
+### 2.2 错误处理
+
+**必须使用错误包装，禁止裸 return。**
+
+```go
+// 自定义错误类型
+type AppError struct {
+    Code    int    `json:"code"`
+    Message string `json:"message"`
+    Cause   error  `json:"-"`
+}
+
+func (e *AppError) Error() string {
+    return e.Message
+}
+
+func (e *AppError) Unwrap() error {
+    return e.Cause
+}
+
+// 错误工厂函数
+func NewNotFoundError(entity string, id interface{}) *AppError {
+    return &AppError{
+        Code:    404,
+        Message: fmt.Sprintf("%s not found: %v", entity, id),
+    }
+}
+
+func NewBadRequestError(message string) *AppError {
+    return &AppError{
+        Code:    400,
+        Message: message,
+    }
+}
+
+// 服务层错误处理
+func (s *UserService) GetByID(ctx context.Context, id int64) (*User, error) {
+    user, err := s.userRepo.FindByID(ctx, id)
     if err != nil {
-        if errors.Is(err, sql.ErrNoRows) {
-            return nil, &NotFoundError{Entity: "user", ID: id}
+        if errors.Is(err, gorm.ErrRecordNotFound) {
+            return nil, NewNotFoundError("user", id)
         }
-        return nil, fmt.Errorf("get user: %w", err)
+        return nil, fmt.Errorf("UserService.GetByID: %w", err)
     }
     return user, nil
 }
 ```
 
-#### 2.2 Repository 模式
+### 2.3 Context 传递
+
+**所有函数必须传递 context.Context 作为第一个参数。**
 
 ```go
-// 定义接口
-type UserRepository interface {
-    FindByID(ctx context.Context, id string) (*User, error)
-    FindByEmail(ctx context.Context, email string) (*User, error)
-    Save(ctx context.Context, user *User) error
-    Delete(ctx context.Context, id string) error
-}
-
-// 实现
-type postgresUserRepository struct {
-    db *sql.DB
-}
-
-func (r *postgresUserRepository) FindByID(ctx context.Context, id string) (*User, error) {
-    query := `SELECT id, email, name, created_at FROM users WHERE id = $1`
-    user := &User{}
-    err := r.db.QueryRowContext(ctx, query, id).Scan(
-        &user.ID, &user.Email, &user.Name, &user.CreatedAt,
-    )
+func (h *UserHandler) GetUser(c *gin.Context) {
+    ctx := c.Request.Context()
+    
+    // 必须设置超时
+    ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+    defer cancel()
+    
+    user, err := h.userService.GetUser(ctx, id)
     if err != nil {
+        handleError(c, err)
+        return
+    }
+    response.Success(c, user)
+}
+
+// Repository 层
+func (r *userRepository) FindByID(ctx context.Context, id int64) (*User, error) {
+    var user User
+    result := r.db.WithContext(ctx).First(&user, id)
+    if result.Error != nil {
+        return nil, result.Error
+    }
+    return &user, nil
+}
+```
+
+---
+
+## 三、Repository 模式
+
+### 定义接口
+
+```go
+// 定义接口（便于测试 mock）
+type UserRepository interface {
+    FindByID(ctx context.Context, id int64) (*User, error)
+    FindByEmail(ctx context.Context, email string) (*User, error)
+    Create(ctx context.Context, user *User) error
+    Update(ctx context.Context, user *User) error
+    Delete(ctx context.Context, id int64) error
+    List(ctx context.Context, page, size int) ([]*User, int64, error)
+}
+
+// GORM 实现
+type userRepository struct {
+    db *gorm.DB
+}
+
+func NewUserRepository(db *gorm.DB) UserRepository {
+    return &userRepository{db: db}
+}
+
+func (r *userRepository) FindByID(ctx context.Context, id int64) (*User, error) {
+    var user User
+    if err := r.db.WithContext(ctx).First(&user, id).Error; err != nil {
         return nil, err
     }
-    return user, nil
+    return &user, nil
+}
+
+func (r *userRepository) Create(ctx context.Context, user *User) error {
+    return r.db.WithContext(ctx).Create(user).Error
+}
+
+func (r *userRepository) Update(ctx context.Context, user *User) error {
+    return r.db.WithContext(ctx).Save(user).Error
+}
+
+func (r *userRepository) Delete(ctx context.Context, id int64) error {
+    return r.db.WithContext(ctx).Delete(&User{}, id).Error
+}
+
+func (r *userRepository) List(ctx context.Context, page, size int) ([]*User, int64, error) {
+    var users []*User
+    var total int64
+    
+    offset := (page - 1) * size
+    
+    if err := r.db.WithContext(ctx).Model(&User{}).Count(&total).Error; err != nil {
+        return nil, 0, err
+    }
+    
+    if err := r.db.WithContext(ctx).Offset(offset).Limit(size).Order("id DESC").Find(&users).Error; err != nil {
+        return nil, 0, err
+    }
+    
+    return users, total, nil
 }
 ```
 
-#### 2.3 Service 层
+---
+
+## 四、Service 层
 
 ```go
 type UserService struct {
     repo   UserRepository
-    logger Logger
+    logger *zap.Logger
+    cache  *redis.Client
 }
 
-func NewUserService(repo UserRepository, logger Logger) *UserService {
-    return &UserService{repo: repo, logger: logger}
+func NewUserService(repo UserRepository, logger *zap.Logger, cache *redis.Client) *UserService {
+    return &UserService{
+        repo:   repo,
+        logger: logger,
+        cache:  cache,
+    }
 }
 
-func (s *UserService) GetUser(ctx context.Context, id string) (*UserResponse, error) {
+func (s *UserService) GetUser(ctx context.Context, id int64) (*UserResponse, error) {
+    // 1. 先查缓存
+    cacheKey := fmt.Sprintf("user:%d", id)
+    cached, err := s.cache.Get(ctx, cacheKey).Result()
+    if err == nil {
+        var user UserResponse
+        if json.Unmarshal([]byte(cached), &user) == nil {
+            return &user, nil
+        }
+    }
+    
+    // 2. 缓存未命中，查数据库
     user, err := s.repo.FindByID(ctx, id)
     if err != nil {
         return nil, fmt.Errorf("get user: %w", err)
     }
+    
+    // 3. 回填缓存
+    resp := &UserResponse{
+        ID:       user.ID,
+        Username: user.Username,
+        Email:    user.Email,
+    }
+    if data, err := json.Marshal(resp); err == nil {
+        s.cache.Set(ctx, cacheKey, data, 10*time.Minute)
+    }
+    
+    return resp, nil
+}
+
+func (s *UserService) CreateUser(ctx context.Context, req *CreateUserRequest) (*UserResponse, error) {
+    // 检查重复
+    existing, err := s.repo.FindByEmail(ctx, req.Email)
+    if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+        return nil, fmt.Errorf("check user: %w", err)
+    }
+    if existing != nil {
+        return nil, NewBadRequestError("user already exists")
+    }
+    
+    // 创建用户
+    user := &User{
+        Username: req.Username,
+        Email:    req.Email,
+    }
+    if err := s.repo.Create(ctx, user); err != nil {
+        return nil, fmt.Errorf("create user: %w", err)
+    }
+    
     return &UserResponse{
-        ID:    user.ID,
-        Email: user.Email,
-        Name:  user.Name,
+        ID:       user.ID,
+        Username: user.Username,
+        Email:    user.Email,
     }, nil
 }
 ```
 
-### 3. API 开发
+---
 
-#### 3.1 Handler
+## 五、API 开发
+
+### 5.1 Handler
 
 ```go
 type UserHandler struct {
     service *UserService
 }
 
+func NewUserHandler(service *UserService) *UserHandler {
+    return &UserHandler{service: service}
+}
+
+func (h *UserHandler) RegisterRoutes(rg *gin.RouterGroup) {
+    users := rg.Group("/users")
+    {
+        users.GET("", h.ListUsers)
+        users.GET("/:id", h.GetUser)
+        users.POST("", h.CreateUser)
+        users.PUT("/:id", h.UpdateUser)
+        users.DELETE("/:id", h.DeleteUser)
+    }
+}
+
 func (h *UserHandler) GetUser(c *gin.Context) {
-    id := c.Param("id")
-
-    ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
-    defer cancel()
-
-    user, err := h.service.GetUser(ctx, id)
+    ctx := c.Request.Context()
+    id, err := strconv.ParseInt(c.Param("id"), 10, 64)
     if err != nil {
-        if _, ok := err.(*NotFoundError); ok {
-            response.Error(c, 404, "用户不存在")
-            return
-        }
-        s.logger.Error("get user failed", "error", err)
-        response.Error(c, 500, "内部错误")
+        response.BadRequest(c, "invalid id")
         return
     }
-
-    response.Success(c, user)
+    
+    resp, err := h.service.GetUser(ctx, id)
+    if err != nil {
+        h.handleError(c, err)
+        return
+    }
+    
+    response.Success(c, resp)
 }
 
 func (h *UserHandler) CreateUser(c *gin.Context) {
+    ctx := c.Request.Context()
+    
     var req CreateUserRequest
     if err := c.ShouldBindJSON(&req); err != nil {
-        response.Error(c, 400, "请求参数错误")
+        response.BadRequest(c, "invalid request")
         return
     }
-
-    ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
-    defer cancel()
-
-    user, err := h.service.CreateUser(ctx, &req)
+    
+    resp, err := h.service.CreateUser(ctx, &req)
     if err != nil {
-        s.logger.Error("create user failed", "error", err)
-        response.Error(c, 500, "创建失败")
+        h.handleError(c, err)
         return
     }
+    
+    response.Created(c, resp)
+}
 
-    response.Success(c, user, 201)
+func (h *UserHandler) handleError(c *gin.Context, err error) {
+    var appErr *AppError
+    if errors.As(err, &appErr) {
+        response.Error(c, appErr.Code, appErr.Message)
+        return
+    }
+    response.InternalError(c, "internal error")
 }
 ```
 
-#### 3.2 统一响应
+### 5.2 统一响应
 
 ```go
 package response
@@ -198,147 +420,326 @@ type Response struct {
     Data    interface{} `json:"data,omitempty"`
 }
 
-func Success(c *gin.Context, data interface{}, statusCode ...int) {
-    code := 200
-    if len(statusCode) > 0 {
-        code = statusCode[0]
-    }
-    c.JSON(code, Response{Code: 0, Message: "success", Data: data})
+type PageResponse struct {
+    Code    int         `json:"code"`
+    Message string      `json:"message"`
+    Data    interface{} `json:"data"`
+    Total   int64       `json:"total"`
+    Page    int         `json:"page"`
+    Size    int         `json:"size"`
+}
+
+func Success(c *gin.Context, data interface{}) {
+    c.JSON(http.StatusOK, Response{Code: 0, Message: "success", Data: data})
+}
+
+func Created(c *gin.Context, data interface{}) {
+    c.JSON(http.StatusCreated, Response{Code: 0, Message: "created", Data: data})
+}
+
+func BadRequest(c *gin.Context, message string) {
+    c.JSON(http.StatusBadRequest, Response{Code: 400, Message: message})
+}
+
+func NotFound(c *gin.Context, message string) {
+    c.JSON(http.StatusNotFound, Response{Code: 404, Message: message})
+}
+
+func InternalError(c *gin.Context, message string) {
+    c.JSON(http.StatusInternalServerError, Response{Code: 500, Message: message})
 }
 
 func Error(c *gin.Context, code int, message string) {
     c.JSON(code, Response{Code: code, Message: message})
 }
+
+func Page(c *gin.Context, data interface{}, total int64, page, size int) {
+    c.JSON(http.StatusOK, PageResponse{
+        Code:    0,
+        Message: "success",
+        Data:    data,
+        Total:   total,
+        Page:    page,
+        Size:    size,
+    })
+}
 ```
 
-### 4. 中间件
+---
 
-#### 4.1 日志中间件
+## 六、中间件
+
+### 6.1 日志中间件
 
 ```go
-func Logging(logger Logger) gin.HandlerFunc {
+func Logging(logger *zap.Logger) gin.HandlerFunc {
     return func(c *gin.Context) {
         start := time.Now()
         path := c.Request.URL.Path
-
+        query := c.Request.URL.RawQuery
+        
         c.Next()
-
+        
         logger.Info("request",
-            "method", c.Request.Method,
-            "path", path,
-            "status", c.Writer.Status(),
-            "latency", time.Since(start),
+            zap.String("method", c.Request.Method),
+            zap.String("path", path),
+            zap.String("query", query),
+            zap.Int("status", c.Writer.Status()),
+            zap.Duration("latency", time.Since(start)),
+            zap.String("client_ip", c.ClientIP()),
         )
     }
 }
 ```
 
-#### 4.2 认证中间件
+### 6.2 认证中间件
 
 ```go
-func Auth(authService AuthService) gin.HandlerFunc {
+func Auth(jwtSecret string) gin.HandlerFunc {
     return func(c *gin.Context) {
         token := c.GetHeader("Authorization")
         if token == "" {
-            response.Error(c, 401, "未授权")
+            response.Unauthorized(c, "missing token")
             c.Abort()
             return
         }
-
-        claims, err := authService.ValidateToken(token)
+        
+        // Bearer token
+        if len(token) > 7 && token[:7] == "Bearer " {
+            token = token[7:]
+        }
+        
+        claims, err := parseToken(token, jwtSecret)
         if err != nil {
-            response.Error(c, 401, "token无效")
+            response.Unauthorized(c, "invalid token")
             c.Abort()
             return
         }
-
+        
         c.Set("user_id", claims.UserID)
+        c.Next()
+    }
+}
+
+type Claims struct {
+    UserID int64 `json:"user_id"`
+    jwt.RegisteredClaims
+}
+```
+
+### 6.3 限流中间件
+
+```go
+func RateLimit(redisClient *redis.Client, rate int, window time.Duration) gin.HandlerFunc {
+    return func(c *gin.Context) {
+        key := fmt.Sprintf("ratelimit:%s:%s", c.ClientIP(), c.FullPath())
+        
+        count, err := redisClient.Incr(c.Request.Context(), key).Result()
+        if err != nil {
+            c.Next()
+            return
+        }
+        
+        if count == 1 {
+            redisClient.Expire(c.Request.Context(), key, window)
+        }
+        
+        if count > int64(rate) {
+            response.TooManyRequests(c, "rate limit exceeded")
+            c.Abort()
+            return
+        }
+        
         c.Next()
     }
 }
 ```
 
-### 5. 数据库连接
+---
+
+## 七、数据库连接
+
+### 7.1 PostgreSQL 连接
 
 ```go
-func NewPostgresDB(cfg *Config) (*sql.DB, error) {
-    db, err := sql.Open("postgres", cfg.DSN)
+func NewPostgresDB(dsn string) (*gorm.DB, error) {
+    db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
     if err != nil {
         return nil, fmt.Errorf("open db: %w", err)
     }
-
-    db.SetMaxOpenConns(25)
-    db.SetMaxIdleConns(5)
-    db.SetConnMaxLifetime(5 * time.Minute)
-
-    ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-    defer cancel()
-
-    if err := db.PingContext(ctx); err != nil {
-        return nil, fmt.Errorf("ping db: %w", err)
+    
+    sqlDB, err := db.DB()
+    if err != nil {
+        return nil, fmt.Errorf("get sql.DB: %w", err)
     }
-
+    
+    // 连接池配置
+    sqlDB.SetMaxOpenConns(25)
+    sqlDB.SetMaxIdleConns(10)
+    sqlDB.SetConnMaxLifetime(5 * time.Minute)
+    
     return db, nil
 }
 ```
 
-### 6. 测试
+### 7.2 Redis 连接
 
 ```go
-func TestUserService_GetUser(t *testing.T) {
-    // 表驱动测试
+func NewRedisClient(addr, password string, db int) (*redis.Client, error) {
+    client := redis.NewClient(&redis.Options{
+        Addr:         addr,
+        Password:     password,
+        DB:           db,
+        PoolSize:     64,
+        MinIdleConns: 24,
+        DialTimeout:  5 * time.Second,
+        ReadTimeout:  3 * time.Second,
+        WriteTimeout:  3 * time.Second,
+    })
+    
+    ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+    defer cancel()
+    
+    if err := client.Ping(ctx).Err(); err != nil {
+        return nil, fmt.Errorf("ping redis: %w", err)
+    }
+    
+    return client, nil
+}
+```
+
+---
+
+## 八、配置管理
+
+### config.yaml
+
+```yaml
+app:
+  name: my-service
+  env: product
+
+database:
+  dsn: "host=localhost user=postgres password=123456 dbname=mydb port=5432 sslmode=disable"
+
+redis:
+  addr: "127.0.0.1:6379"
+  password: ""
+  db: 0
+
+jwt:
+  secret: "${JWT_SECRET}"
+  expire: 24h
+
+server:
+  port: 8080
+  read_timeout: 60s
+  write_timeout: 60s
+```
+
+### config.go
+
+```go
+type Config struct {
+    App      AppConfig      `mapstructure:"app"`
+    Database DatabaseConfig `mapstructure:"database"`
+    Redis    RedisConfig    `mapstructure:"redis"`
+    JWT      JWTConfig      `mapstructure:"jwt"`
+    Server   ServerConfig   `mapstructure:"server"`
+}
+
+func LoadConfig(path string) (*Config, error) {
+    viper.SetConfigFile(path)
+    viper.AutomaticEnv()
+    
+    if err := viper.ReadInConfig(); err != nil {
+        return nil, err
+    }
+    
+    var cfg Config
+    if err := viper.Unmarshal(&cfg); err != nil {
+        return nil, err
+    }
+    
+    return &cfg, nil
+}
+```
+
+---
+
+## 九、测试规范
+
+### 表驱动测试
+
+```go
+func TestUserService_CreateUser(t *testing.T) {
     tests := []struct {
         name    string
-        id      string
-        want    *UserResponse
+        req     *CreateUserRequest
         wantErr bool
+        errType error
     }{
         {
-            name:    "正常获取",
-            id:      "123",
-            want:    &UserResponse{ID: "123", Email: "test@example.com"},
+            name: "正常创建",
+            req: &CreateUserRequest{
+                Username: "test",
+                Email:    "test@example.com",
+            },
             wantErr: false,
         },
         {
-            name:    "用户不存在",
-            id:      "999",
-            want:    nil,
+            name: "邮箱重复",
+            req: &CreateUserRequest{
+                Username: "test",
+                Email:    "existing@example.com",
+            },
             wantErr: true,
         },
     }
-
+    
     for _, tt := range tests {
         t.Run(tt.name, func(t *testing.T) {
             repo := &mockUserRepository{}
-            svc := NewUserService(repo, &mockLogger{})
-            got, err := svc.GetUser(context.Background(), tt.id)
+            svc := NewUserService(repo, zap.NewNop(), nil)
+            
+            _, err := svc.CreateUser(context.Background(), tt.req)
             if (err != nil) != tt.wantErr {
-                t.Errorf("GetUser() error = %v, wantErr %v", err, tt.wantErr)
-                return
-            }
-            if !reflect.DeepEqual(got, tt.want) {
-                t.Errorf("GetUser() = %v, want %v", got, tt.want)
+                t.Errorf("CreateUser() error = %v, wantErr %v", err, tt.wantErr)
             }
         })
     }
 }
 ```
 
-### 7. Context 超时
+### 竞态检测
 
-```go
-func fetchUserData(ctx context.Context, userID string) (*UserData, error) {
-    ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-    defer cancel()
-
-    // 在 ctx 中传递超时
-    return userClient.Get(ctx, userID)
-}
+```bash
+go test -race ./...
 ```
+
+---
+
+## 十、检查清单
+
+| 检查项 | 说明 | 状态 |
+|--------|------|------|
+| go mod tidy | 依赖必须干净 | ⬜ |
+| go vet | 无警告 | ⬜ |
+| golangci-lint | 通过所有检查 | ⬜ |
+| 错误包装 | 禁止裸 return | ⬜ |
+| Context | 所有函数传递 ctx | ⬜ |
+| Repository 接口 | 便于测试 mock | ⬜ |
+| 日志 | 使用 Zap 结构化日志 | ⬜ |
+
+---
 
 ## 规范参考
 
+- `skills/backender/golang/gin/SKILL.md` - Gin 框架深入
+- `skills/backender/golang/grpc.md` - gRPC 开发
+- `skills/backender/golang/alerting.md` - 监控告警
+- `skills/backender/api/SKILL.md` - API 设计规范
+- `skills/backender/database/SKILL.md` - 数据库设计
 - `rules/golang/coding-style.md` - Go 编码规范
 - `rules/golang/testing.md` - 测试规范
-- `rules/golang/patterns.md` - 设计模式
 - `rules/golang/security.md` - 安全规范
