@@ -157,11 +157,13 @@ app.dal.datasource.MyServiceDb_tidb.dbName=MyServiceDb_tidb
 
 ### 数据源分类（wow 项目示例）
 
-| 数据源 | 用途 | 映射表 |
-|--------|------|--------|
-| `TECSCLittleWow` | 主业务库 | PromptData, Script, ReportData 等 |
-| `TECSCLittleWow_ob` | OceanBase 只读库 | 大数据量查询 |
-| `TCWLWorkorderPub_tidb` | TiDB | 工单公共数据 |
+
+| 数据源                     | 用途            | 映射表                              |
+| ----------------------- | ------------- | -------------------------------- |
+| `TECSCLittleWow`        | 主业务库          | PromptData, Script, ReportData 等 |
+| `TECSCLittleWow_ob`     | OceanBase 只读库 | 大数据量查询                           |
+| `TCWLWorkorderPub_tidb` | TiDB          | 工单公共数据                           |
+
 
 ### Mapper XML 目录结构
 
@@ -455,12 +457,15 @@ mq.server=mqnameserver.17usoft.com:9876;mqnameserverbak.17usoft.com:9876
 
 ## 九、检查清单
 
-| 检查项 | 说明 | 状态 |
-|--------|------|------|
-| DAL 多数据源 | 配置主库/备库/只读库 | ⬜ |
-| Redisson | 使用 RedissonClient（非 StringRedisTemplate） | ⬜ |
-| MyBatis-Plus | Mapper XML 按数据源分类放置 | ⬜ |
-| TurboMQ | 消费组配置正确 | ⬜ |
-| DSF | 服务注册和调用配置 | ⬜ |
-| S3 | 文件上传下载 | ⬜ |
-| 统一配置中心 | 敏感配置从配置中心获取 | ⬜ |
+
+| 检查项          | 说明                                       | 状态  |
+| ------------ | ---------------------------------------- | --- |
+| DAL 多数据源     | 配置主库/备库/只读库                              | ⬜   |
+| Redisson     | 使用 RedissonClient（非 StringRedisTemplate） | ⬜   |
+| MyBatis-Plus | Mapper XML 按数据源分类放置                      | ⬜   |
+| TurboMQ      | 消费组配置正确                                  | ⬜   |
+| DSF          | 服务注册和调用配置                                | ⬜   |
+| S3           | 文件上传下载                                   | ⬜   |
+| 统一配置中心       | 敏感配置从配置中心获取                              | ⬜   |
+
+
