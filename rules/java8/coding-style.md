@@ -4,15 +4,18 @@
 
 ## 技术栈约束
 
-| 约束 | 版本 |
-|------|------|
-| Java | 8 |
-| Spring Boot | 2.4.x |
-| ORM | MyBatis-Plus 3.5.x |
-| Redis | Redisson |
-| JSON | Jackson |
+
+| 约束          | 版本                 |
+| ----------- | ------------------ |
+| Java        | 8                  |
+| Spring Boot | 2.4.x              |
+| ORM         | MyBatis-Plus 3.5.x |
+| Redis       | Redisson           |
+| JSON        | Jackson            |
+
 
 **禁止事项：**
+
 - 禁止使用 Java 9+ 新特性（record、var、Pattern Matching、Text Blocks 等）
 - 禁止使用 Spring Boot 3.x
 - 禁止使用 preview features
@@ -159,18 +162,21 @@ private Integer status;
 
 ## 禁止的写法
 
-| 禁止 | 替代方案 |
-|------|----------|
-| `StringRedisTemplate` | `RedissonClient` |
-| `@Entity` / JPA 注解 | `@TableName` / MyBatis-Plus |
-| `record` 类 | `class` + `final` |
-| `var` 推断 | 显式类型声明 |
-| `Optional` 作为字段 | 显式类型 + null 检查 |
-| Pattern Matching | 传统 if-else |
-| Text Blocks | 字符串拼接 |
+
+| 禁止                    | 替代方案                        |
+| --------------------- | --------------------------- |
+| `StringRedisTemplate` | `RedissonClient`            |
+| `@Entity` / JPA 注解    | `@TableName` / MyBatis-Plus |
+| `record` 类            | `class` + `final`           |
+| `var` 推断              | 显式类型声明                      |
+| `Optional` 作为字段       | 显式类型 + null 检查              |
+| Pattern Matching      | 传统 if-else                  |
+| Text Blocks           | 字符串拼接                       |
+
 
 ## 参考
 
 - `rules/java17/coding-style.md` - Java 17 编码规范（对比参考）
 - `skills/java-backend/SKILL.md` - Java 完整工作流
 - `skills/backender/java/middleware.md` - 公司内部中间件
+
