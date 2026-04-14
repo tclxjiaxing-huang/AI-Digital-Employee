@@ -24,7 +24,6 @@
 
 字段名：snake_case
 - 主键：id
-- 外键：{table}_id
 - 时间：created_at, updated_at
 - 布尔：is_xxx, has_xxx
 ```

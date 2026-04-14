@@ -14,7 +14,7 @@
 
 ### Java 项目结构
 
-```
+```text
 src/main/java/com/company/project/
 ├── Application.java              # 启动类
 ├── config/                      # 配置类
@@ -44,7 +44,7 @@ src/main/resources/
 
 ### Python 项目结构
 
-```
+```text
 app/
 ├── main.py                      # 应用入口
 ├── config.py                    # 配置管理
@@ -68,7 +68,7 @@ pyproject.toml
 
 ### Go 项目结构
 
-```
+```text
 my-service/
 ├── cmd/server/
 │   └── main.go                # 应用入口
@@ -97,6 +97,7 @@ my-service/
 modules/
 └── order/
     ├── index.md               # 模块索引，AI 与人工统一入口
+    ├── interfaces.md          # 前端与第三方接口文档
     ├── api/                   # 模块对外入口、DTO、command、query
     ├── application/           # 用例编排、事务边界
     ├── domain/                # 聚合、实体、值对象、领域服务
@@ -110,7 +111,9 @@ modules/
 | ---- | ---- |
 | 单入口 | 模块之间只能通过模块入口协作，不能直接调用内部实现 |
 | 单出口 | 模块对外事件、能力暴露、状态变更应从统一出口发出 |
-| 必有索引 | 每个模块根目录必须有 `index.md`，描述职责、入口、依赖和热点文件 |
+| 必有索引 | 每个模块根目录必须有 `index.md`，描述职责、入口、出口、公开方法、前端接口摘要、第三方交互摘要和热点文件 |
+| 必有接口文档 | 每个模块根目录必须有 `interfaces.md`，描述前端与第三方系统交互的完整契约 |
+| 文档先行 | 每次开发前先更新 `index.md` 与 `interfaces.md`，梳理清楚后再开始编码 |
 | 边界清晰 | 模块内部细节不对外暴露，外部模块不能直接依赖 repository/entity/infra |
 
 ### 语言映射建议
@@ -121,12 +124,19 @@ modules/
 | Python | `index.md` | `__init__.py` 或明确 facade 文件 |
 | Go | `index.md` | `module.go` 或 `exports.go` |
 
+### 模块文档要求
+
+- `index.md` 负责提供模块总览，必须覆盖模块职责、对外代码入口、统一出口、公开方法以及前端和第三方交互摘要
+- `interfaces.md` 负责提供完整接口契约，必须覆盖前端接口、第三方出站接口、第三方入站接口、错误码、鉴权、幂等、超时和重试策略
+- `api/` 目录负责代码层契约，不能替代 `index.md` 和 `interfaces.md` 的文档职责
+- 任何涉及公开方法、前端接口或第三方交互的需求，都必须先改文档再写代码
+
 ---
 
 ## 目录职责
 
 | 目录 | 职责 |
-|------|------|
+| ------ | ------ |
 | `controller/` | 接收请求，参数校验，调用 service |
 | `service/` | 业务逻辑处理 |
 | `repository/` / `mapper/` | 数据访问层 |

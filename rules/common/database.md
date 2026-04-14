@@ -60,8 +60,7 @@ CREATE TABLE task (
 - 主键名称统一为 `id`
 
 **规范**：
-- 外键字段使用 `_id` 后缀
-- 外键列必须创建索引
+- 禁止使用数据库外键约束，关系完整性由应用层保证
 - 禁止使用级联删除（使用软删除）
 
 ### 2.2 审计字段
@@ -84,17 +83,6 @@ CREATE TABLE task (
     version INT NOT NULL DEFAULT 0
 );
 
--- 创建审计触发器（MySQL）
-DELIMITER $$
-CREATE TRIGGER task_create_audit
-AFTER INSERT ON task
-FOR EACH ROW
-BEGIN
-    INSERT INTO audit_log (table_name, record_id, action, user_id, new_value)
-    VALUES ('task', NEW.id, 'INSERT', NEW.created_by, NULL);
-END$$
-DELIMITER ;
-```
 
 ### 2.3 常用字段类型
 
@@ -120,31 +108,8 @@ DELIMITER ;
 | 组合索引 | 多条件查询 | `INDEX (project_id, status)` |
 | 全文索引 | 文本搜索 | `FULLTEXT (title, content)` |
 
-### 3.2 索引设计原则
 
-```sql
--- ✅ 正确：为外键创建索引
-CREATE TABLE task (
-    id BIGINT PRIMARY KEY,
-    project_id BIGINT NOT NULL,
-    assignee_id BIGINT,
-    status TINYINT,
-    
-    INDEX idx_project_id (project_id),          -- 外键索引
-    INDEX idx_assignee_id (assignee_id),        -- 外键索引
-    INDEX idx_project_status (project_id, status)  -- 组合索引
-);
-
--- ❌ 错误：索引过多或无索引
-CREATE TABLE task (
-    id BIGINT PRIMARY KEY,
-    project_id BIGINT NOT NULL,
-    title VARCHAR(100),
-    INDEX idx_all (project_id, title, status, created_at)  -- 过多字段
-);
-```
-
-### 3.3 索引命名规范
+### 3.2 索引命名规范
 
 ```
 idx_<table>_<column(s)>
@@ -451,7 +416,7 @@ ALTER TABLE task ALTER COLUMN title SET DEFAULT 0; -- PostgreSQL
 
 - [ ] 表名使用小写+下划线
 - [ ] 主键使用雪花 ID 或 UUID
-- [ ] 外键已创建索引
+- [ ] 外键关系在应用层实现（不使用数据库外键约束）
 - [ ] 常用查询字段已创建索引
 - [ ] 审计字段已添加
 - [ ] 软删除字段已添加（业务表）

@@ -15,19 +15,23 @@
 1. 明确需求目标、影响模块和交付边界。
 2. 判断语言并加载对应规范。
 3. 按以下顺序处理冲突：
-	- `rules/company/*`
-	- `rules/common/*`
-	- `rules/backend/*`
-	- `rules/java/` 或 `rules/java8/` 或 `rules/java17/`
-	- `rules/python/`
-	- `rules/golang/`
-	- `skills/*` 仅作工作流补充，不作为最终裁决来源
-4. 先确认 API 契约、错误响应、权限边界和数据结构。
-5. 实现最小可用改动，补齐必要测试。
-6. 运行与改动范围匹配的验证，并报告结果。
+    - `rules/company/*`
+    - `rules/common/*`
+    - `rules/backend/*`
+    - `rules/java/` 或 `rules/java8/` 或 `rules/java17/`
+    - `rules/python/`
+    - `rules/golang/`
+    - `skills/*` 仅作工作流补充，不作为最终裁决来源
+4. 识别受影响的 DDD 模块，先更新对应模块的 `index.md` 与 `interfaces.md`。
+5. 在 `index.md` 中梳理模块职责、入口、出口、公开方法、前端交互接口摘要和第三方交互摘要。
+6. 在 `interfaces.md` 中梳理前端接口、第三方接口、回调或事件、鉴权、请求响应、错误码以及幂等/超时/重试策略。
+7. 再确认 API 契约、错误响应、权限边界和数据结构。
+8. 实现最小可用改动，补齐必要测试。
+9. 运行与改动范围匹配的验证，并报告结果。
 
 ## 默认产出
 
+- 同步更新的模块 `index.md` 与 `interfaces.md`
 - 代码实现
 - 必要测试
 - 必要的数据库迁移或配置变更
@@ -35,7 +39,9 @@
 
 ## 强制要求
 
+- 涉及 DDD 模块的后端任务，必须维护模块 `index.md` 与 `interfaces.md`
+- 文档未完成前，不开始编码、联调和提测
 - 响应格式默认遵循 `rules/company/api.md`
 - 安全、测试、数据库规范必须同时检查
 - Java 项目必须先经过 `rules/java/java.md` 的版本判断
-- 若发现入口文档、规则路径或技能索引失效，优先修复定义层问题
+- 若发现入口文档、接口文档、规则路径或技能索引失效，优先修复定义层问题

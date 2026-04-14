@@ -4,12 +4,14 @@
 
 ## 分支命名
 
-| 分支类型 | 命名格式 | 示例 |
-|----------|----------|------|
-| 功能分支 | `feature/<type>/<short-desc>` | `feature/java/user-service` |
-| 修复分支 | `fix/<type>/<issue-id>` | `fix/golang/null-pointer` |
-| 发布分支 | `release/<version>` | `release/v1.2.0` |
-| 热修复分支 | `hotfix/<issue-id>` | `hotfix/123` |
+
+| 分支类型  | 命名格式                          | 示例                          |
+| ----- | ----------------------------- | --------------------------- |
+| 功能分支  | `feature-<type>-<short-desc>` | `feature-java-user-service` |
+| 修复分支  | `fix-<type>-<issue-id>`       | `fix-golang-null-pointer`   |
+| 发布分支  | `release-<version>`           | `release-v1.2.0`            |
+| 热修复分支 | `hotfix-<issue-id>`           | `hotfix-123`                |
+
 
 `<type>` 可选：`java`、`python`、`golang`、`backend`
 
@@ -27,27 +29,31 @@
 
 ### Type
 
-| Type | 说明 | 触发 CI |
-|------|------|--------|
-| `feat` | 新功能 | ✅ |
-| `fix` | Bug 修复 | ✅ |
-| `docs` | 文档更新 | ⬜ |
-| `refactor` | 重构 | ✅ |
-| `perf` | 性能优化 | ✅ |
-| `test` | 测试 | ✅ |
-| `chore` | 构建/工具 | ⬜ |
+
+| Type       | 说明     | 触发 CI |
+| ---------- | ------ | ----- |
+| `feat`     | 新功能    | ✅     |
+| `fix`      | Bug 修复 | ✅     |
+| `docs`     | 文档更新   | ⬜     |
+| `refactor` | 重构     | ✅     |
+| `perf`     | 性能优化   | ✅     |
+| `test`     | 测试     | ✅     |
+| `chore`    | 构建/工具  | ⬜     |
+
 
 ### Scope（后端限定）
 
-| Scope | 说明 |
-|-------|------|
-| `java` | Java 相关 |
-| `python` | Python 相关 |
-| `golang` | Go 相关 |
-| `database` | 数据库相关 |
-| `api` | API 相关 |
-| `security` | 安全相关 |
-| `ci` | CI/CD 相关 |
+
+| Scope      | 说明        |
+| ---------- | --------- |
+| `java`     | Java 相关   |
+| `python`   | Python 相关 |
+| `golang`   | Go 相关     |
+| `database` | 数据库相关     |
+| `api`      | API 相关    |
+| `security` | 安全相关      |
+| `ci`       | CI/CD 相关  |
+
 
 ### 示例
 
@@ -162,14 +168,16 @@ branch_protection:
 
 ### Pre-merge 检查清单
 
-| 检查项 | Java | Python | Go |
-|--------|------|--------|-----|
-| 编译通过 | ✅ | ✅ | ✅ |
-| 单元测试 | ✅ | ✅ | ✅ |
-| 覆盖率 > 80% | ✅ | ✅ | ✅ |
-| 代码风格 | checkstyle | ruff/black | golangci-lint |
-| 安全扫描 | ✅ | ✅ | ✅ |
-| 依赖审查 | ✅ | ✅ | ✅ |
+
+| 检查项       | Java       | Python     | Go            |
+| --------- | ---------- | ---------- | ------------- |
+| 编译通过      | ✅          | ✅          | ✅             |
+| 单元测试      | ✅          | ✅          | ✅             |
+| 覆盖率 > 80% | ✅          | ✅          | ✅             |
+| 代码风格      | checkstyle | ruff/black | golangci-lint |
+| 安全扫描      | ✅          | ✅          | ✅             |
+| 依赖审查      | ✅          | ✅          | ✅             |
+
 
 ### CI Pipeline 示例
 
@@ -243,3 +251,4 @@ git merge --no-ff release/v1.2.0
 git tag -a v1.2.0 -m "Release v1.2.0"
 git push origin v1.2.0
 ```
+
