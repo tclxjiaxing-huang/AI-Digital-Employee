@@ -11,22 +11,23 @@
 ## 何时使用
 
 当你需要开发 Java 后端服务时使用此 Skill：
+
 - 维护现有的 Java 8 微服务
 - 维护现有的 Java 8 系统（wow 等项目）
 - 在已确认的 Java 8 公司栈内进行开发
 
 ## 技术栈硬约束
 
-| 组件 | 版本 | 说明 |
-|------|------|------|
-| Java | 8 | 主要版本，禁止使用 Java 17+ 新特性 |
-| Spring Boot | 2.4.4 | 核心框架 |
-| MyBatis-Plus | 3.5.7 | **ORM 框架，禁止使用 Spring Data JPA** |
-| Druid | 1.2.16 | 数据库连接池 |
-| Redisson | 3.24.3 | **Redis 客户端，禁止使用 StringRedisTemplate** |
-| TurboMQ | 4.2.5 | 公司内部消息队列 |
-| DSF | 2.5.11 | 公司内部服务框架 |
-| S3 SDK | 1.12.322 | 文件存储 |
+| 组件         | 版本     | 说明                                           |
+| ------------ | -------- | ---------------------------------------------- |
+| Java         | 8        | 主要版本，禁止使用 Java 17+ 新特性             |
+| Spring Boot  | 2.4.4    | 核心框架                                       |
+| MyBatis-Plus | 3.5.7    | **ORM 框架，禁止使用 Spring Data JPA**         |
+| Druid        | 1.2.16   | 数据库连接池                                   |
+| Redisson     | 3.24.3   | **Redis 客户端，禁止使用 StringRedisTemplate** |
+| TurboMQ      | 4.2.5    | 公司内部消息队列                               |
+| DSF          | 2.5.11   | 公司内部服务框架                               |
+| S3 SDK       | 1.12.322 | 文件存储                                       |
 
 ---
 
@@ -160,7 +161,7 @@ src/main/java/com/company/project/
 ```java
 @Data
 public abstract class BaseDO implements Serializable {
-    
+
     @TableId(type = IdType.INPUT)
     private Long id;
 
@@ -393,6 +394,7 @@ app.dal.datasource.MyServiceDb_ob.dbName=MyServiceDb_ob
 ```
 
 **XML 按数据源放置：**
+
 ```
 resources/mapper/
 ├── main/                    # 主库 TECSCLittleWow
@@ -407,13 +409,13 @@ resources/mapper/
 
 ### 2.7 性能优化规范
 
-| 规范 | 说明 |
-|------|------|
-| 使用 `selectBatchIds` 批量查询 | 禁止循环内单条查询 |
+| 规范                                  | 说明               |
+| ------------------------------------- | ------------------ |
+| 使用 `selectBatchIds` 批量查询        | 禁止循环内单条查询 |
 | 使用 `insertBatchSomeColumn` 批量插入 | 禁止循环内单条插入 |
-| 使用 `selectByMap` 条件查询 | 避免复杂 SQL |
-| 避免 `SELECT *` | 必须指定字段 |
-| 合理使用索引 | 遵循最左前缀原则 |
+| 使用 `selectByMap` 条件查询           | 避免复杂 SQL       |
+| 避免 `SELECT *`                       | 必须指定字段       |
+| 合理使用索引                          | 遵循最左前缀原则   |
 
 ---
 
@@ -905,6 +907,7 @@ public class PromptDataService {
 ```
 
 **日志规范：**
+
 - `INFO` - 正常业务流程节点
 - `WARN` - 业务异常（可预见的错误）
 - `ERROR` - 系统异常（需要处理的错误）
@@ -913,19 +916,19 @@ public class PromptDataService {
 
 ## 七、检查清单
 
-| 检查项 | 说明 | 状态 |
-|--------|------|------|
-| Java 8 | 禁止 Java 17+ 新特性（record 等） | ⬜ |
-| Spring Boot 2.4.4 | 禁止 Spring Boot 3.x | ⬜ |
-| MyBatis-Plus | 禁止 Spring Data JPA | ⬜ |
-| Redisson | 禁止 StringRedisTemplate | ⬜ |
-| BaseDO | 实体必须继承 BaseDO | ⬜ |
-| @EnumValue | 枚举字段必须加注解 | ⬜ |
-| 逻辑删除 | 使用 @TableLogic | ⬜ |
-| 分页配置 | 配置 PaginationInnerInterceptor | ⬜ |
-| 统一响应 | Result 封装 | ⬜ |
-| 全局异常 | GlobalExceptionHandler | ⬜ |
-| DAL 多数据源 | 按数据源分类 Mapper XML | ⬜ |
+| 检查项            | 说明                              | 状态 |
+| ----------------- | --------------------------------- | ---- |
+| Java 8            | 禁止 Java 17+ 新特性（record 等） | ⬜   |
+| Spring Boot 2.4.4 | 禁止 Spring Boot 3.x              | ⬜   |
+| MyBatis-Plus      | 禁止 Spring Data JPA              | ⬜   |
+| Redisson          | 禁止 StringRedisTemplate          | ⬜   |
+| BaseDO            | 实体必须继承 BaseDO               | ⬜   |
+| @EnumValue        | 枚举字段必须加注解                | ⬜   |
+| 逻辑删除          | 使用 @TableLogic                  | ⬜   |
+| 分页配置          | 配置 PaginationInnerInterceptor   | ⬜   |
+| 统一响应          | Result 封装                       | ⬜   |
+| 全局异常          | GlobalExceptionHandler            | ⬜   |
+| DAL 多数据源      | 按数据源分类 Mapper XML           | ⬜   |
 
 ---
 

@@ -59,28 +59,12 @@ CREATE TABLE task (
 - 禁止使用有意义的主键（如业务编码）
 - 主键名称统一为 `id`
 
-### 2.2 外键设计
-
-```sql
-CREATE TABLE task (
-    id BIGINT PRIMARY KEY,
-    project_id BIGINT NOT NULL,           -- 外键
-    assignee_id BIGINT,                     -- 可空外键
-    created_by BIGINT NOT NULL,            -- 创建人（不允许空）
-    
-    CONSTRAINT fk_task_project FOREIGN KEY (project_id) 
-        REFERENCES project(id),
-    CONSTRAINT fk_task_assignee FOREIGN KEY (assignee_id) 
-        REFERENCES user(id)
-);
-```
-
 **规范**：
 - 外键字段使用 `_id` 后缀
 - 外键列必须创建索引
 - 禁止使用级联删除（使用软删除）
 
-### 2.3 审计字段
+### 2.2 审计字段
 
 ```sql
 CREATE TABLE task (
@@ -112,7 +96,7 @@ END$$
 DELIMITER ;
 ```
 
-### 2.4 常用字段类型
+### 2.3 常用字段类型
 
 | 业务场景 | 推荐类型 | 备选 |
 |----------|----------|------|
