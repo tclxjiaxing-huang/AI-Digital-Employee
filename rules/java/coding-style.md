@@ -1,28 +1,61 @@
 # Java 编码风格
 
-> 本文件继承 [../company/coding-style.md](../company/coding-style.md)，包含 Java 8 技术栈特定内容。
+> 本文件继承 [../company/coding-style.md](../company/coding-style.md)，包含 Java 技术栈特定内容。
 
-## 技术栈约束
+## 一、技术栈约束
 
-| 约束 | 说明 |
-|------|------|
-| Java 版本 | **Java 8**，禁止使用 Java 9+ 新特性 |
-| ORM | **MyBatis-Plus**，禁止 Spring Data JPA |
-| Redis | **Redisson**，禁止 StringRedisTemplate |
-| Spring Boot | **2.4.4**，禁止 Spring Boot 3.x |
+### 1.1 版本约束
 
-## 格式化
+**项目必须明确标注使用的 Java 版本，禁止混用：**
+
+| 版本 | Spring Boot | 主要特性 | 使用场景 |
+|------|-------------|----------|----------|
+| **Java 8** | 2.4.x | Lambda、Stream、Optional | 遗留系统、兼容性要求高的场景 |
+| **Java 17** | 3.x | record、sealed class、Pattern Matching | 新项目、现代特性 |
+
+**禁止事项：**
+- Java 8 项目禁止使用 Java 9+ 新特性
+- Java 17 项目禁止使用 preview features
+
+### 1.2 框架约束（通用）
+
+| 约束 | Java 8 | Java 17 | 禁止 |
+|------|--------|---------|------|
+| ORM | MyBatis-Plus 3.5.x | MyBatis-Plus 3.5.x+ | Spring Data JPA |
+| Redis | Redisson | Redisson | StringRedisTemplate |
+| Spring Boot | 2.4.4 | 3.x | 其他版本 |
+| JSON | Jackson | Jackson | Gson |
+
+## 二、格式化
 
 - **google-java-format** 或 **Checkstyle** 用于强制执行
 - 每个文件一个公开顶级类型
 - 缩进：4 个空格
 
-## 不可变性（Java 8 方式）
+## 三、不可变性
 
-**Java 8 不支持 record，使用 class + final + 防御拷贝：**
+### 3.1 Java 17：优先使用 record
 
 ```java
-// 好 — 不可变值对象
+// ✅ 推荐 — Java 17 record
+public record OrderSummary(Long id, String customerName, BigDecimal total) {
+
+    // record 自动生成：
+    // - private final 字段
+    // - 全参构造函数
+    // - getter 方法 (id(), customerName(), total())
+    // - equals()/hashCode()
+    // - toString()
+}
+
+// record 的优势：天然不可变、无 setter、简洁
+public record CreateOrderRequest(String customerName, List<Long> itemIds) {}
+```
+
+### 3.2 Java 8：class + final + 防御拷贝
+
+```java
+// Java 8 — 不可变值对象
 public final class OrderSummary {
     private final Long id;
     private final String customerName;
@@ -39,7 +72,7 @@ public final class OrderSummary {
     public BigDecimal getTotal() { return total; }
 }
 
-// 好 — final 字段，无 setter
+// Java 8 — final 字段，无 setter
 public class Order {
     private final Long id;
     private final List<LineItem> items;
@@ -121,14 +154,54 @@ public enum ErrorCode {
 }
 ```
 
-## Streams（Java 8）
+## 七、Streams
 
 - 使用 streams 进行转换；保持管道简短（最多 3-4 个操作）
 - 可读时优先使用方法引用：`.map(Order::getTotal)`
 - 避免在 stream 操作中产生副作用
 - 对于复杂逻辑，优先使用循环而非复杂的 stream 管道
 
-## MyBatis-Plus 规范
+## 八、Java 17 新特性（仅限 Java 17 项目）
+
+### 8.1 Pattern Matching for switch
+
+```java
+// Java 17 — 更简洁的模式匹配
+public String format(Object obj) {
+    return switch (obj) {
+        case Integer i -> String.format("int %d", i);
+        case String s -> String.format("String %s", s);
+        case null, default -> "unknown";
+    };
+}
+```
+
+### 8.2 Sealed Classes
+
+```java
+// Java 17 — 密封类限制继承层次
+public sealed class Shape permits Circle, Rectangle, Square {
+    // ...
+}
+
+public final class Circle extends Shape { /* ... */ }
+public sealed class Rectangle extends Shape { /* ... */ }
+public non-sealed class Square extends Shape { /* ... */ }
+```
+
+### 8.3 Text Blocks
+
+```java
+// Java 17 — 文本块
+String json = """
+        {
+            "name": "%s",
+            "age": %d
+        }
+        """.formatted(name, age);
+```
+
+## 九、MyBatis-Plus 规范
 
 **禁止使用 Spring Data JPA，必须使用 MyBatis-Plus：**
 
@@ -151,15 +224,31 @@ public interface UserMapper extends BaseMapper<UserDO> {
 private Integer status;
 ```
 
-## 禁止的写法
+## 十、禁止的写法
+
+### 10.1 通用禁止
 
 | 禁止 | 替代方案 |
 |------|----------|
 | `StringRedisTemplate` | `RedissonClient` |
 | `@Entity` / JPA 注解 | `@TableName` / MyBatis-Plus |
+| `Optional` 作为字段 | 显式类型 + null 检查 |
+
+### 10.2 Java 8 禁止
+
+| 禁止 | 替代方案 |
+|------|----------|
 | `record` 类 | `class` + `final` |
 | `var` 推断 | 显式类型声明 |
-| `Optional` 作为字段 | 显式类型 + null 检查 |
+| Pattern Matching | 传统 if-else |
+| Text Blocks | 字符串拼接 |
+
+### 10.3 Java 17 禁止
+
+| 禁止 | 替代方案 |
+|------|----------|
+| preview features | 正式特性 |
+| `internal` 模块 | 公开 API |
 
 ## 参考
 

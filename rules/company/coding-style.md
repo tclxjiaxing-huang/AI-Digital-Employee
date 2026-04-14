@@ -164,7 +164,8 @@ List<UserDO> selectByIds(List<Long> ids);
 
 | 技术栈 | 版本要求 | ORM | Redis | 禁止 |
 |--------|----------|-----|-------|------|
-| Java | 8 | MyBatis-Plus | Redisson | JPA, StringRedisTemplate |
+| Java 8 | 8 | MyBatis-Plus | Redisson | JPA, StringRedisTemplate |
+| Java 17 | 17 | MyBatis-Plus | Redisson | JPA, StringRedisTemplate |
 | Python | 3.11+ | SQLAlchemy 2.x | redis-py | Django（无 FastAPI） |
 | Go | 1.21+ | GORM / sqlx | go-redis | - |
 
