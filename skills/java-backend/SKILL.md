@@ -1,13 +1,19 @@
 # Java 后端开发 Skill
 
-> AI 数字员工 - Java 后端服务开发工作流（公司内部版）
+> AI 数字员工 - Java 后端服务开发工作流（公司内部遗留 Java 8 栈）
+
+## 适用范围
+
+- 本 Skill 仅适用于已确认是 Java 8 / Spring Boot 2.4.x 的内部后端项目。
+- 在读取本 Skill 前，必须先执行 `rules/java/java.md` 中的版本检测。
+- 如果项目检测结果为 Java 17+，应转而使用 `rules/java/java17/`，并把 `skills/backender/company/java.md` 作为 Java 17 补充参考。
 
 ## 何时使用
 
 当你需要开发 Java 后端服务时使用此 Skill：
-- 创建新的 Java 微服务
-- 维护现有的 Java 系统（wow 等项目）
-- 遵循公司 Java 规范进行开发
+- 维护现有的 Java 8 微服务
+- 维护现有的 Java 8 系统（wow 等项目）
+- 在已确认的 Java 8 公司栈内进行开发
 
 ## 技术栈硬约束
 
@@ -930,7 +936,8 @@ public class PromptDataService {
 - `skills/backender/java/springboot/security.md` - 安全规范
 - `skills/backender/java/springboot/tdd.md` - 测试驱动开发
 - `skills/backender/java/alerting.md` - 监控告警
-- `rules/java/coding-style.md` - Java 编码规范
-- `rules/java/testing.md` - 测试规范
-- `rules/java/patterns.md` - 设计模式
-- `rules/java/security.md` - 安全规范
+- `rules/java/java.md` - Java 版本检测入口
+- `rules/java8/coding-style.md` - Java 8 编码规范
+- `rules/java8/testing.md` - Java 8 测试规范
+- `rules/java8/patterns.md` - Java 8 设计模式
+- `rules/java8/security.md` - Java 8 安全规范
