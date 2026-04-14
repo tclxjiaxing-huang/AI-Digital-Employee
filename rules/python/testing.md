@@ -18,6 +18,7 @@
 pip install pytest pytest-mock pytest-cov pytest-asyncio
 pip install httpx        # HTTP 客户端测试
 pip install aiosqlite   # SQLite 异步驱动（测试用）
+pip install moto[boto3,s3]  # S3 Mock
 ```
 
 ## 二、测试分层架构
@@ -113,7 +114,7 @@ E2E 测试（完整Runtime）→ 部署正确
 | Redis | 缓存/会话 | Mock 或 Testcontainers | `docker compose up -d redis` |
 | RabbitMQ | 消息队列 | Mock 或 Testcontainers | `docker compose up -d rabbitmq` |
 | FastAPI | HTTP 服务 | TestClient / 真实启动 | 随应用启动 |
-| S3/MinIO | 文件存储 | Mock S3 (moto) | `docker compose up -d minio` |
+| S3 | 文件存储 | moto mock (boto3) | moto mock |
 
 ### 4.3 开发环境 Runtime 启动
 
@@ -189,6 +190,8 @@ services:
       interval: 30s
       timeout: 20s
       retries: 3
+
+  # 注意：MinIO 仅用于本地开发，CI 环境使用 moto mock
 
 volumes:
   postgres_test_data:

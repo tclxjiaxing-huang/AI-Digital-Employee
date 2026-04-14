@@ -70,7 +70,7 @@ E2E 测试（完整Runtime）→ 部署正确
 | Redis | 缓存/会话 | Mock 或 Testcontainers | `docker compose up -d redis` |
 | RabbitMQ | 消息队列 | Mock 或 Testcontainers | `docker compose up -d rabbitmq` |
 | MySQL | 兼容 MySQL 的场景 | Testcontainers | `docker compose up -d mysql` |
-| Kafka | 事件流 | Testcontainers | `docker compose up -d kafka` |
+| S3 | 文件存储 | moto mock | `docker compose up -d localstack` |
 
 ### 3.3 开发环境 Runtime 启动
 
