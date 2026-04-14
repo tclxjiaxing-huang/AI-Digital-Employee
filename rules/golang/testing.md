@@ -7,28 +7,196 @@
 | 类型 | 工具 | 用途 |
 |------|------|------|
 | 标准库 | `testing` | 基础测试框架 |
-| Mock | **gomock** / **go-sqlmock** | 接口模拟 |
+| Mock | **gomock** | 接口模拟 |
 | BDD | **ginkgo** / **gomega** | 行为驱动测试（可选） |
+| HTTP 测试 | **net/http/httptest** | HTTP 服务测试 |
 | Benchmark | `testing.B` | 性能基准测试 |
 
-### 标准测试结构
+### 安装依赖
 
-```go
-package service_test  // _test 包隔离测试
-
-import (
-    "testing"
-    "context"
-)
-
-func TestCreateTask(t *testing.T) {
-    // 测试内容
-}
+```bash
+go install github.com/golang/mock/mockgen@latest
+go install github.com/stretchr/testify@latest       # 断言库
+go install github.com/testcontainers/testcontainers-go@latest  # 容器化测试
 ```
 
-## 二、表驱动测试
+## 二、测试分层架构
 
-### 2.1 基础表驱动
+### 2.1 四层测试模型
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    E2E Tests (E2E)                        │
+│         真实 HTTP 调用，完整 Runtime（DB/Redis/MQ）          │
+├─────────────────────────────────────────────────────────────┤
+│                 Integration Tests (集成测试)               │
+│          真实数据库，Mock 外部服务                          │
+├─────────────────────────────────────────────────────────────┤
+│                  Unit Tests (单元测试)                     │
+│               Mock 所有依赖，仅测业务逻辑                   │
+├─────────────────────────────────────────────────────────────┤
+│                  Contract Tests (契约测试)                 │
+│                    API 接口契约验证                        │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### 2.2 各层特点
+
+| 层级 | 速度 | 真实性 | 隔离性 | 使用场景 |
+|------|------|--------|--------|----------|
+| Unit | ~1ms | 低 | 高 | 业务逻辑、TDD |
+| Integration | ~100ms | 中 | 中 | Repository、Service |
+| E2E | ~1s | 高 | 低 | API、完整流程 |
+
+## 三、Test Runtime 规范
+
+### 3.1 为什么需要 Runtime
+
+```
+单元测试（Mock）→ 业务逻辑正确
+     ↓
+集成测试（真实DB）→ 数据层正确
+     ↓
+E2E 测试（完整Runtime）→ 部署正确
+```
+
+**关键点**：TDD 的"绿"不只是跑通，而是验证**真实的运行时行为**。
+
+### 3.2 Runtime 组件矩阵
+
+| 组件 | 用途 | 测试方式 | 本地启动 |
+|------|------|----------|----------|
+| PostgreSQL | 主数据库 | Testcontainers / 本地 Docker | `docker compose up -d postgres` |
+| Redis | 缓存/会话 | Mock 或 Testcontainers | `docker compose up -d redis` |
+| RabbitMQ | 消息队列 | Mock 或 Testcontainers | `docker compose up -d rabbitmq` |
+| MySQL | 兼容 MySQL 的场景 | Testcontainers | `docker compose up -d mysql` |
+| Kafka | 事件流 | Testcontainers | `docker compose up -d kafka` |
+
+### 3.3 开发环境 Runtime 启动
+
+```bash
+# 启动完整测试 Runtime
+docker compose -f docker-compose.test.yml up -d
+
+# 等待服务就绪
+docker compose -f docker-compose.test.yml exec -T postgres pg_isready -U test -d testdb
+
+# 查看 Runtime 状态
+docker compose -f docker-compose.test.yml ps
+
+# 停止 Runtime
+docker compose -f docker-compose.test.yml down -v
+```
+
+### 3.4 docker-compose.test.yml 示例
+
+```yaml
+# docker-compose.test.yml
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: testdb
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_test_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test -d testdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  mysql:
+    image: mysql:8
+    environment:
+      MYSQL_DATABASE: testdb
+      MYSQL_USER: test
+      MYSQL_PASSWORD: test
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "test", "-ptest"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_test_data:
+```
+
+### 3.5 环境变量配置
+
+```bash
+# .env.test
+# 数据库
+DATABASE_URL=postgres://test:test@localhost:5432/testdb?sslmode=disable
+DATABASE_POOL_SIZE=5
+
+# Redis
+REDIS_URL=redis://localhost:6379/0
+
+# MySQL (如果使用)
+MYSQL_URL=test:test@tcp(localhost:3306)/testdb?charset=utf8mb4
+
+# 应用
+APP_ENV=test
+LOG_LEVEL=debug
+```
+
+## 四、测试组织
+
+### 4.1 目录结构
+
+```
+internal/
+├── modules/
+│   └── tasks/
+│       ├── service.go
+│       ├── repository.go
+│       ├── dto.go
+│       ├── service_test.go           # 单元测试
+│       └── repository_test.go        # 集成测试
+│
+└── tests/
+    ├── integration/                  # 集成测试
+    │   ├── task_api_test.go
+    │   └── fixtures_test.go
+    └── e2e/                         # E2E 测试
+        ├── task_workflow_test.go
+        └── fixtures_test.go
+```
+
+### 4.2 命名规范
+
+```go
+// 文件: <module>_test.go
+// Test 函数: Test<Method>_<Scenario>
+// Subtest: t.Run("场景描述", ...)
+
+// 示例
+func TestTaskService_Create_Success(t *testing.T) { ... }
+func TestTaskService_Create_ProjectNotFound(t *testing.T) { ... }
+func TestTaskService_Create_ValidationError(t *testing.T) { ... }
+```
+
+## 五、单元测试
+
+### 5.1 表驱动测试
 
 ```go
 func TestAdd(t *testing.T) {
@@ -54,21 +222,21 @@ func TestAdd(t *testing.T) {
 }
 ```
 
-### 2.2 嵌套表驱动
+### 5.2 嵌套表驱动
 
 ```go
 func TestTaskService_Create(t *testing.T) {
     testCases := []struct {
         name        string
         input       CreateTaskInput
-        setupMock   func(*MockRepository)
+        setupMock   func(*MockTaskRepository)
         wantErr     bool
         errContains string
     }{
         {
             name: "成功创建任务",
             input: CreateTaskInput{Title: "Test Task", ProjectID: "proj_1"},
-            setupMock: func(m *MockRepository) {
+            setupMock: func(m *MockTaskRepository) {
                 m.On("FindProjectByID", "proj_1").Return(&Project{ID: "proj_1"}, nil)
                 m.On("Create", mock.Anything).Return(&Task{ID: "task_1"}, nil)
             },
@@ -77,7 +245,7 @@ func TestTaskService_Create(t *testing.T) {
         {
             name: "项目不存在",
             input: CreateTaskInput{Title: "Test", ProjectID: "nonexistent"},
-            setupMock: func(m *MockRepository) {
+            setupMock: func(m *MockTaskRepository) {
                 m.On("FindProjectByID", "nonexistent").Return(nil, ErrNotFound)
             },
             wantErr:     true,
@@ -86,7 +254,7 @@ func TestTaskService_Create(t *testing.T) {
         {
             name: "标题为空",
             input: CreateTaskInput{Title: "", ProjectID: "proj_1"},
-            setupMock: func(m *MockRepository) {},
+            setupMock: func(m *MockTaskRepository) {},
             wantErr:     true,
             errContains: "title",
         },
@@ -94,7 +262,7 @@ func TestTaskService_Create(t *testing.T) {
 
     for _, tc := range testCases {
         t.Run(tc.name, func(t *testing.T) {
-            repo := NewMockRepository(t)
+            repo := NewMockTaskRepository(t)
             tc.setupMock(repo)
             
             svc := NewTaskService(repo)
@@ -119,9 +287,9 @@ func TestTaskService_Create(t *testing.T) {
 }
 ```
 
-## 三、Mock 生成
+## 六、Mock 生成
 
-### 3.1 使用 gomock
+### 6.1 使用 gomock
 
 ```bash
 go install github.com/golang/mock/mockgen@latest
@@ -144,7 +312,7 @@ type TaskRepository interface {
 mockgen -source=repository.go -destination=repository_mock.go -package=repository
 ```
 
-### 3.2 Mock 使用示例
+### 6.2 Mock 使用示例
 
 ```go
 import "project/internal/modules/tasks/repository"
@@ -177,45 +345,18 @@ func TestTaskService_Create(t *testing.T) {
 }
 ```
 
-## 四、测试组织
+## 七、集成测试
 
-### 4.1 目录结构
-
-```
-internal/
-└── modules/
-    └── tasks/
-        ├── service.go
-        ├── repository.go
-        ├── repository_test.go      # 单元测试
-        └── service_test.go         # 服务测试
-
-test/
-└── integration/                    # 集成测试
-    └── tasks_test.go
-```
-
-### 4.2 命名规范
+### 7.1 Testcontainers
 
 ```go
-// 文件: <module>_test.go
-// Test 函数: Test<Method>_<Scenario>
-// Subtest: t.Run("场景描述", ...)
+package integration
 
-// 示例
-func TestTaskService_Create_Success(t *testing.T) { ... }
-func TestTaskService_Create_ProjectNotFound(t *testing.T) { ... }
-func TestTaskService_Create_ValidationError(t *testing.T) { ... }
-```
-
-## 五、集成测试
-
-### 5.1 Testcontainers
-
-```go
 import (
     "context"
     "testing"
+    "fmt"
+    
     "github.com/testcontainers/testcontainers-go"
     "github.com/testcontainers/testcontainers-go/modules/postgres"
 )
@@ -232,6 +373,7 @@ func TestTaskRepository_Integration(t *testing.T) {
         postgres.WithDatabase("testdb"),
         postgres.WithUsername("test"),
         postgres.WithPassword("test"),
+        postgres.WithInitScripts(),  // 可选：初始化脚本
     )
     if err != nil {
         t.Fatal(err)
@@ -242,12 +384,13 @@ func TestTaskRepository_Integration(t *testing.T) {
         }
     }()
 
-    // 连接数据库
+    // 获取连接字符串
     connStr, err := container.ConnectionString(ctx)
     if err != nil {
         t.Fatal(err)
     }
 
+    // 创建 repository
     repo := NewTaskRepository(connStr)
     
     // 测试用例
@@ -268,51 +411,332 @@ func TestTaskRepository_Integration(t *testing.T) {
 }
 ```
 
-### 5.2 测试数据库配置
+### 7.2 数据库 Fixture
 
 ```go
-// internal/modules/tasks/db_test.go
+// tests/integration/fixtures.go
 
-func TestMain(m *testing.M) {
-    // 设置测试数据库
-    os.Setenv("DB_HOST", "localhost")
-    os.Setenv("DB_PORT", "5432")
-    os.Setenv("DB_NAME", "testdb")
-    os.Setenv("DB_USER", "test")
-    os.Setenv("DB_PASSWORD", "test")
+package integration
 
-    code := m.Run()
-    os.Exit(code)
+import (
+    "context"
+    "fmt"
+    "os"
+    "testing"
+    
+    "github.com/testcontainers/testcontainers-go"
+    "github.com/testcontainers/testcontainers-go/modules/postgres"
+)
+
+type TestDatabase struct {
+    container  *postgres.PostgresContainer
+    connection string
+    t         *testing.T
 }
-```
 
-## 六、Benchmark 测试
-
-```go
-func BenchmarkTaskService_Create(b *testing.B) {
-    ctrl := gomock.NewController(b)
-    defer ctrl.Finish()
-
-    mockRepo := repository.NewMockTaskRepository(ctrl)
-    mockRepo.EXPECT().FindByID(gomock.Any(), gomock.Any()).Return(&Project{ID: "1"}, nil)
-    mockRepo.EXPECT().Create(gomock.Any(), gomock.Any()).Return(&Task{ID: "1"}, nil)
-
-    svc := NewTaskService(mockRepo)
+func NewTestDatabase(t *testing.T) *TestDatabase {
     ctx := context.Background()
-
-    b.ResetTimer()
-    for i := 0; i < b.N; i++ {
-        _, _ = svc.Create(ctx, &Task{Title: "Bench", ProjectID: "1"})
+    
+    container, err := postgres.Run(ctx,
+        "postgres:16-alpine",
+        postgres.WithDatabase("testdb"),
+        postgres.WithUsername("test"),
+        postgres.WithPassword("test"),
+    )
+    if err != nil {
+        t.Fatalf("failed to start postgres: %v", err)
+    }
+    
+    connStr, err := container.ConnectionString(ctx)
+    if err != nil {
+        t.Fatalf("failed to get connection string: %v", err)
+    }
+    
+    return &TestDatabase{
+        container:  container,
+        connection: connStr,
+        t:         t,
     }
 }
 
-// 运行
-// go test -bench=. -benchmem ./internal/modules/tasks/...
+func (td *TestDatabase) Connection() string {
+    return td.connection
+}
+
+func (td *TestDatabase) Close() {
+    if err := td.container.Terminate(context.Background()); err != nil {
+        td.t.Logf("failed to terminate container: %s", err)
+    }
+}
+
+func (td *TestDatabase) RunMigrations() {
+    // 运行数据库迁移
+    // sqlmigrate.Exec(td.connection, "migrations/")
+}
+
+// 在测试中使用
+func TestWithDatabase(t *testing.T) {
+    if testing.Short() {
+        t.Skip("skipping integration test")
+    }
+    
+    db := NewTestDatabase(t)
+    defer db.Close()
+    
+    // 运行迁移
+    db.RunMigrations()
+    
+    // 测试代码
+    repo := NewTaskRepository(db.Connection())
+    // ...
+}
 ```
 
-## 七、覆盖率
+### 7.3 HTTP 集成测试
 
-### 7.1 覆盖率目标
+```go
+package integration
+
+import (
+    "bytes"
+    "encoding/json"
+    "net/http"
+    "net/http/httptest"
+    "testing"
+    
+    "github.com/go-playground/assert/v2"
+)
+
+func TestTaskAPI_Create(t *testing.T) {
+    // 创建测试数据库
+    db := NewTestDatabase(t)
+    defer db.Close()
+    db.RunMigrations()
+    
+    // 创建应用
+    app := NewApp(db.Connection())
+    
+    // 创建 HTTP 请求
+    body := map[string]interface{}{
+        "project_id": "proj_001",
+        "title":      "Test Task",
+    }
+    jsonBody, _ := json.Marshal(body)
+    
+    req := httptest.NewRequest(http.MethodPost, "/api/v1/tasks", bytes.NewBuffer(jsonBody))
+    req.Header.Set("Content-Type", "application/json")
+    
+    // 执行请求
+    resp := httptest.NewRecorder()
+    app.ServeHTTP(resp, req)
+    
+    // 断言
+    assert.Equal(t, http.StatusCreated, resp.Code)
+    
+    var response map[string]interface{}
+    json.Unmarshal(resp.Body.Bytes(), &response)
+    assert.NotEqual(t, "", response["id"])
+}
+```
+
+## 八、E2E 测试
+
+### 8.1 E2E 测试结构
+
+```go
+// tests/e2e/task_workflow_test.go
+
+package e2e
+
+import (
+    "context"
+    "fmt"
+    "net/http"
+    "testing"
+    "time"
+    
+    "github.com/testcontainers/testcontainers-go"
+    "github.com/testcontainers/testcontainers-go/modules/postgres"
+    "github.com/testcontainers/testcontainers-go/modules/redis"
+)
+
+type E2EEnvironment struct {
+    Postgres   *postgres.PostgresContainer
+    Redis      *redis.RedisContainer
+    AppBaseURL string
+    HTTPClient *http.Client
+}
+
+func SetupE2E(t *testing.T) *E2EEnvironment {
+    ctx := context.Background()
+    
+    // 启动 PostgreSQL
+    pg, err := postgres.Run(ctx, "postgres:16-alpine",
+        postgres.WithDatabase("testdb"),
+        postgres.WithUsername("test"),
+        postgres.WithPassword("test"),
+    )
+    if err != nil {
+        t.Fatalf("failed to start postgres: %v", err)
+    }
+    
+    // 启动 Redis
+    rd, err := redis.Run(ctx, "redis:7-alpine")
+    if err != nil {
+        t.Fatalf("failed to start redis: %v", err)
+    }
+    
+    // 启动应用（这里简化，实际可能需要编译二进制）
+    appURL := "http://localhost:8080"
+    
+    return &E2EEnvironment{
+        Postgres:   pg,
+        Redis:      rd,
+        AppBaseURL: appURL,
+        HTTPClient: &http.Client{Timeout: 30 * time.Second},
+    }
+}
+
+func (e *E2EEnvironment) Teardown() {
+    ctx := context.Background()
+    e.Postgres.Terminate(ctx)
+    e.Redis.Terminate(ctx)
+}
+
+func (e *E2EEnvironment) DoRequest(method, path string, body interface{}) (*http.Response, error) {
+    var reqBody *bytes.Buffer
+    if body != nil {
+        jsonBytes, _ := json.Marshal(body)
+        reqBody = bytes.NewBuffer(jsonBytes)
+    } else {
+        reqBody = bytes.NewBuffer(nil)
+    }
+    
+    req, err := http.NewRequest(method, e.AppBaseURL+path, reqBody)
+    if err != nil {
+        return nil, err
+    }
+    req.Header.Set("Content-Type", "application/json")
+    
+    return e.HTTPClient.Do(req)
+}
+
+func TestTaskWorkflow_E2E(t *testing.T) {
+    if testing.Short() {
+        t.Skip("skipping E2E test")
+    }
+    
+    env := SetupE2E(t)
+    defer env.Teardown()
+    
+    // 等待应用启动
+    time.Sleep(2 * time.Second)
+    
+    t.Run("创建并查询任务", func(t *testing.T) {
+        // 1. 创建任务
+        createResp, err := env.DoRequest(http.MethodPost, "/api/v1/tasks", map[string]interface{}{
+            "project_id":    "proj_001",
+            "title":         "E2E 测试任务",
+            "assigned_role": "DEVELOPER",
+        })
+        if err != nil {
+            t.Fatalf("failed to create task: %v", err)
+        }
+        defer createResp.Body.Close()
+        
+        if createResp.StatusCode != http.StatusCreated {
+            t.Fatalf("expected status 201, got %d", createResp.StatusCode)
+        }
+        
+        // 解析响应
+        var taskResp map[string]interface{}
+        json.NewDecoder(createResp.Body).Decode(&taskResp)
+        
+        taskID := taskResp["id"].(string)
+        
+        // 2. 查询任务
+        getResp, err := env.DoRequest(http.MethodGet, fmt.Sprintf("/api/v1/tasks/%s", taskID), nil)
+        if err != nil {
+            t.Fatalf("failed to get task: %v", err)
+        }
+        defer getResp.Body.Close()
+        
+        if getResp.StatusCode != http.StatusOK {
+            t.Fatalf("expected status 200, got %d", getResp.StatusCode)
+        }
+    })
+}
+```
+
+## 九、TDD 流程
+
+### 9.1 完整的 TDD 循环
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│  1. RED: 写测试（跑 E2E Runtime）                            │
+│     - 启动 Runtime: docker compose -f docker-compose.test.yml up │
+│     - 写失败的测试                                            │
+│     - 运行: go test ./tests/e2e/ -v                          │
+│     - 确认测试失败                                            │
+├──────────────────────────────────────────────────────────────┤
+│  2. GREEN: 最小实现                                          │
+│     - 实现最小代码让测试通过                                   │
+│     - 运行: go test ./tests/e2e/ -v                          │
+│     - 确认测试通过                                            │
+├──────────────────────────────────────────────────────────────┤
+│  3. REFACTOR: 重构                                           │
+│     - 优化代码结构                                            │
+│     - 运行: go test ./... -cover                              │
+│     - 确认所有测试通过 + 覆盖率达标                            │
+├──────────────────────────────────────────────────────────────┤
+│  4. 提交                                                     │
+│     - 代码合并前运行完整测试套件                               │
+│     - docker compose down  # 停止 Runtime                     │
+└──────────────────────────────────────────────────────────────┘
+```
+
+### 9.2 TDD 启动脚本
+
+```bash
+#!/bin/bash
+# scripts/tdd.sh
+
+set -e
+
+echo "=== 启动测试 Runtime ==="
+docker compose -f docker-compose.test.yml up -d
+
+# 等待服务就绪
+echo "=== 等待服务就绪 ==="
+until docker compose -f docker-compose.test.yml exec -T postgres pg_isready -U test -d testdb; do
+    echo "等待 postgres..."
+    sleep 1
+done
+
+until docker compose -f docker-compose.test.yml exec -T redis redis-cli ping | grep -q PONG; do
+    echo "等待 redis..."
+    sleep 1
+done
+
+echo "=== Runtime 就绪，运行测试 ==="
+go test ./... -v -short -count=1 "$@"
+
+echo "=== 测试完成，停止 Runtime ==="
+docker compose -f docker-compose.test.yml down
+```
+
+### 9.3 禁止事项
+
+- **禁止跳过 Runtime 直接声称"TDD 完成"**
+- **禁止只跑单元测试就交付**
+- **禁止 E2E 测试只覆盖正常路径**
+- **禁止测试依赖外部测试环境（必须本地可跑）**
+- **禁止提交未通过竞态检测的代码**
+
+## 十、覆盖率
+
+### 10.1 覆盖率目标
 
 | 层级 | 目标 | 说明 |
 |------|------|------|
@@ -320,7 +744,7 @@ func BenchmarkTaskService_Create(b *testing.B) {
 | Repository 层 | 70%+ | 数据访问逻辑 |
 | 整体 | 60%+ | 全项目覆盖率 |
 
-### 7.2 运行覆盖率
+### 10.2 运行覆盖率
 
 ```bash
 # 基础覆盖率
@@ -335,108 +759,77 @@ go test -coverprofile=coverage.out ./... && \
 go tool cover -func=coverage.out | grep total
 ```
 
-### 7.3 覆盖率检测脚本
+## 十一、CI/CD 中的测试
 
-```bash
-#!/bin/bash
-# scripts/coverage.sh
+### 11.1 GitHub Actions 示例
 
-COVERAGE=$(go test -coverprofile=coverage.out ./... 2>/dev/null \
-    && go tool cover -func=coverage.out | grep total | awk '{print $3}' | sed 's/%//')
+```yaml
+# .github/workflows/test.yml
 
-echo "Coverage: ${COVERAGE}%"
+name: Test
 
-if (( $(echo "$COVERAGE < 60" | bc -l) )); then
-    echo "Coverage below 60%, failing"
-    exit 1
-fi
-```
+on: [push, pull_request]
 
-## 八、竞态检测
-
-### 8.1 竞态测试
-
-```bash
-go test -race ./...
-```
-
-### 8.2 并发安全测试
-
-```go
-func TestTaskService_ConcurrentCreate(t *testing.T) {
-    ctrl := gomock.NewController(t)
-    defer ctrl.Finish()
-
-    mockRepo := repository.NewMockTaskRepository(ctrl)
-    mockRepo.EXPECT().Create(gomock.Any(), gomock.Any()).Return(&Task{ID: "1"}, nil).AnyTimes()
-
-    svc := NewTaskService(mockRepo)
-    ctx := context.Background()
-
-    var wg sync.WaitGroup
-    for i := 0; i < 100; i++ {
-        wg.Add(1)
-        go func(idx int) {
-            defer wg.Done()
-            _, _ = svc.Create(ctx, &Task{
-                Title:     fmt.Sprintf("Task %d", idx),
-                ProjectID: "proj_1",
-            })
-        }(i)
-    }
-
-    wg.Wait()
-}
-```
-
-## 九、TDD 流程
-
-### 9.1 红-绿-重构
-
-```go
-// Step 1: RED - 编写失败的测试
-func TestTaskService_Create_Success(t *testing.T) {
-    repo := NewMockTaskRepository(t)
-    svc := NewTaskService(repo)
+jobs:
+  test:
+    runs-on: ubuntu-latest
     
-    // 期望调用但尚未实现
-    repo.EXPECT().Create(gomock.Any(), gomock.Any()).Return(&Task{ID: "1"}, nil)
-    
-    result, err := svc.Create(context.Background(), &Task{Title: "Test"})
-    
-    if err != nil {
-        t.Errorf("unexpected error: %v", err)
-    }
-    if result.ID != "1" {
-        t.Errorf("expected ID 1, got %s", result.ID)
-    }
-}
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: testdb
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
 
-// Step 2: GREEN - 最小实现
-func (s *TaskService) Create(ctx context.Context, task *Task) (*Task, error) {
-    return &Task{ID: "1", Title: task.Title}, nil
-}
-
-// Step 3: REFACTOR - 完善实现
-func (s *TaskService) Create(ctx context.Context, task *Task) (*Task, error) {
-    created, err := s.repo.Create(ctx, task)
-    if err != nil {
-        return nil, fmt.Errorf("create task: %w", err)
-    }
-    return created, nil
-}
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.21'
+          
+      - name: Install dependencies
+        run: |
+          go mod download
+          go install github.com/golang/mock/mockgen@latest
+          mockgen -source=internal/modules/tasks/repository.go -destination=internal/modules/tasks/repository_mock.go -package=tasks
+          
+      - name: Run unit tests
+        run: |
+          go test -v -short -cover ./...
+          
+      - name: Run integration tests
+        env:
+          DATABASE_URL: postgres://test:test@localhost:5432/testdb?sslmode=disable
+          REDIS_URL: redis://localhost:6379/0
+        run: |
+          go test -v -cover ./tests/integration/...
+          
+      - name: Run E2E tests
+        env:
+          DATABASE_URL: postgres://test:test@localhost:5432/testdb?sslmode=disable
+          REDIS_URL: redis://localhost:6379/0
+        run: |
+          go test -v ./tests/e2e/...
 ```
 
-### 9.2 禁止事项
-
-- **禁止跳过测试直接实现功能**
-- **禁止测试只覆盖正常路径**
-- **禁止在单元测试中连接真实数据库**
-- **禁止硬编码测试数据**
-- **禁止提交未通过竞态检测的代码**
-
-## 十、参考
+## 十二、参考
 
 - `rules/common/testing.md` - 通用测试规范
 - `rules/golang/coding-style.md` - Go 编码规范
+- `rules/common/ddd.md` - DDD 领域划分规范
 - `skills/golang-testing/SKILL.md` - Go 测试高级模式
