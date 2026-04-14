@@ -80,7 +80,7 @@ src/main/java/com/company/
 │       │       └── TaskResponse.java
 │       ├── infrastructure/
 │       │   └── persistence/
-│       │       └── JpaTaskRepository.java
+│       │       └── MyBatisTaskRepository.java
 │       └── api/
 │           └── TaskController.java
 │
@@ -149,7 +149,7 @@ public class TaskModule {
     }
     
     public TaskRepository taskRepository(DataSource dataSource) {
-        return new JpaTaskRepository(dataSource);
+        return new MyBatisTaskRepository(dataSource);
     }
 }
 ```
@@ -326,16 +326,16 @@ type TaskRepository interface {
 }
 ```
 
-### 5.2 禁止在 Service 层使用 ORM 实体
+### 5.2 禁止在 Service 层直接依赖持久化对象
 
 ```java
-// ❌ 禁止：Service 直接使用 JPA Entity
+// ❌ 禁止：Service 直接使用 DO / Mapper
 public class BadService {
     @Autowired
-    private TaskRepository jpaRepository;  // 错误：直接使用 JPA
+    private TaskMapper taskMapper;  // 错误：直接依赖持久化细节
     
-    public TaskEntity findById(Long id) {
-        return jpaRepository.findById(id).orElse(null);  // 返回实体
+    public TaskDO findById(Long id) {
+        return taskMapper.selectById(id);  // 返回持久化对象
     }
 }
 
@@ -473,7 +473,7 @@ async def test_create_and_retrieve_task():
 
 ### 8.3 实现禁止
 
-- **禁止**领域内直接使用 `@prisma/client`、`jpaRepository` 等原始客户端
+- **禁止**领域内直接使用 `@prisma/client`、`taskMapper` 等原始客户端
 - **禁止**在领域内硬编码外部服务 URL
 - **禁止**领域内直接处理跨领域事务
 

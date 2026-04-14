@@ -6,7 +6,7 @@ Spring Boot 架构模式和 API 设计，用于构建可扩展的生产级服务
 
 - 使用 Spring MVC 或 WebFlux 构建 REST API
 - 构建 controller -> service -> repository 分层结构
-- 配置 Spring Data JPA、缓存或异步处理
+- 配置 MyBatis-Plus、缓存或异步处理
 - 添加验证、异常处理或分页
 - 设置 dev/staging/production 环境配置
 - 使用 Spring Events 或 Kafka 实现事件驱动模式
@@ -39,9 +39,9 @@ class MarketController {
 ## Repository 模式
 
 ```java
-public interface MarketRepository extends JpaRepository<MarketEntity, Long> {
-  @Query("select m from MarketEntity m where m.status = :status order by m.volume desc")
-  List<MarketEntity> findActive(@Param("status") MarketStatus status, Pageable pageable);
+@Mapper
+public interface MarketMapper extends BaseMapper<MarketDO> {
+  List<MarketDO> selectActive(@Param("status") Integer status, @Param("limit") long limit);
 }
 ```
 
@@ -50,13 +50,13 @@ public interface MarketRepository extends JpaRepository<MarketEntity, Long> {
 ```java
 @Service
 public class MarketService {
-  private final MarketRepository repo;
+  private final MarketMapper marketMapper;
 
   @Transactional
   public Market create(CreateMarketRequest request) {
-    MarketEntity entity = MarketEntity.from(request);
-    MarketEntity saved = repo.save(entity);
-    return Market.from(saved);
+    MarketDO entity = MarketDO.from(request);
+    marketMapper.insert(entity);
+    return Market.from(entity);
   }
 }
 ```

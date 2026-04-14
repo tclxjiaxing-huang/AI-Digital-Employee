@@ -294,29 +294,32 @@ spring:
   datasource:
     url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
     driver-class-name: org.h2.Driver
-  jpa:
-    hibernate:
-      ddl-auto: create-drop
   h2:
     console:
       enabled: false
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
 
 @ActiveProfiles("test")
-@DataJpaTest
-class OrderRepositoryTest {
+@SpringBootTest
+@MapperScan("com.company.project.mapper")
+class OrderMapperTest {
 
     @Autowired
-    private OrderRepository repository;
+    private OrderMapper orderMapper;
 
     @Test
-    void should_saveAndFindById() {
-        Order order = new Order(null, "Test", OrderStatus.PENDING);
-        Order saved = repository.save(order);
+    void should_insertAndFindById() {
+        OrderDO order = new OrderDO();
+        order.setCustomerName("Test");
+        order.setStatus(OrderStatus.PENDING);
+        orderMapper.insert(order);
 
-        Optional<Order> found = repository.findById(saved.getId());
+        OrderDO found = orderMapper.selectById(order.getId());
 
-        assertThat(found).isPresent();
-        assertThat(found.get().getCustomerName()).isEqualTo("Test");
+        assertThat(found).isNotNull();
+        assertThat(found.getCustomerName()).isEqualTo("Test");
     }
 }
 ```

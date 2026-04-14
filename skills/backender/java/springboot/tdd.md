@@ -79,20 +79,21 @@ class MarketIntegrationTest {
 ## 持久层测试
 
 ```java
-@DataJpaTest
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@SpringBootTest
+@MapperScan("com.company.project.mapper")
 @Import(TestContainersConfig.class)
-class MarketRepositoryTest {
-  @Autowired MarketRepository repo;
+class MarketMapperTest {
+  @Autowired MarketMapper marketMapper;
 
   @Test
-  void savesAndFinds() {
-    MarketEntity entity = new MarketEntity();
+  void insertsAndFinds() {
+    MarketDO entity = new MarketDO();
     entity.setName("Test");
-    repo.save(entity);
+    marketMapper.insert(entity);
 
-    Optional<MarketEntity> found = repo.findByName("Test");
-    assertThat(found).isPresent();
+    MarketDO found = marketMapper.selectOne(
+        Wrappers.<MarketDO>lambdaQuery().eq(MarketDO::getName, "Test"));
+    assertThat(found).isNotNull();
   }
 }
 ```
