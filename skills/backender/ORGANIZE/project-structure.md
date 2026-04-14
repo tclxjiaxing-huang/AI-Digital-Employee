@@ -87,6 +87,40 @@ my-service/
 └── config.yaml
 ```
 
+## DDD 模块化结构
+
+中大型后端项目不应只按 controller、service、repository 做纯技术分层，推荐先按业务模块划分，再在模块内部做 DDD 分层。
+
+### 通用模块结构
+
+```text
+modules/
+└── order/
+    ├── index.md               # 模块索引，AI 与人工统一入口
+    ├── api/                   # 模块对外入口、DTO、command、query
+    ├── application/           # 用例编排、事务边界
+    ├── domain/                # 聚合、实体、值对象、领域服务
+    ├── infrastructure/        # 仓储实现、缓存、MQ、三方适配
+    └── interfaces/            # HTTP、RPC、Job、Consumer 等适配层
+```
+
+### 模块设计约束
+
+| 约束 | 说明 |
+| ---- | ---- |
+| 单入口 | 模块之间只能通过模块入口协作，不能直接调用内部实现 |
+| 单出口 | 模块对外事件、能力暴露、状态变更应从统一出口发出 |
+| 必有索引 | 每个模块根目录必须有 `index.md`，描述职责、入口、依赖和热点文件 |
+| 边界清晰 | 模块内部细节不对外暴露，外部模块不能直接依赖 repository/entity/infra |
+
+### 语言映射建议
+
+| 语言 | 模块索引 | 对外代码入口 |
+| ---- | -------- | -------------- |
+| Java | `index.md` | `<ModuleName>Module.java` 或 `<ModuleName>Facade.java` |
+| Python | `index.md` | `__init__.py` 或明确 facade 文件 |
+| Go | `index.md` | `module.go` 或 `exports.go` |
+
 ---
 
 ## 目录职责

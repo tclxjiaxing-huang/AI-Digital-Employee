@@ -24,7 +24,7 @@ skills/
     │
     ├── PLAN/                   # 计划阶段
     │   ├── technology-stack.md # 技术选型规范
-    │   └── architecture.md    # 架构设计规范（待补充）
+    │   └── architecture.md    # 架构设计规范（DDD 边界与单入口/单出口）
     │
     ├── ORGANIZE/              # 组织阶段
     │   └── project-structure.md # 项目目录结构
@@ -89,8 +89,9 @@ skills/
 ### Plan - 计划阶段
 
 | 规范 | 文件 | 说明 |
-|------|------|------|
+| ---- | ---- | ---- |
 | 技术选型 | `backender/PLAN/technology-stack.md` | 各语言技术栈约束 |
+| 架构设计 | `backender/PLAN/architecture.md` | DDD 模块边界、单入口/单出口、AI 定位规范 |
 
 ### Organize - 组织阶段
 
