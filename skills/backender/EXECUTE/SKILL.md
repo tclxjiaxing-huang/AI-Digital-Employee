@@ -2,6 +2,8 @@
 
 用于设计一致、开发者友好的 REST API 的约定和最佳实践。
 
+默认以 `rules/company/api.md` 作为响应包装、错误码和分页字段的最终来源。
+
 ## 何时使用
 
 - 设计新的 API 端点
@@ -81,11 +83,14 @@ POST   /api/v1/auth/login
 
 ```json
 {
+  "code": 0,
+  "message": "success",
   "data": {
     "id": "abc-123",
     "email": "alice@example.com",
     "name": "Alice"
-  }
+  },
+  "timestamp": 1704067200000
 }
 ```
 
@@ -94,12 +99,13 @@ POST   /api/v1/auth/login
 ```json
 {
   "data": [...],
-  "meta": {
-    "total": 142,
-    "page": 1,
-    "per_page": 20,
-    "total_pages": 8
-  }
+  "code": 0,
+  "message": "success",
+  "page": 1,
+  "page_size": 20,
+  "total": 142,
+  "total_pages": 8,
+  "timestamp": 1704067200000
 }
 ```
 
@@ -107,16 +113,15 @@ POST   /api/v1/auth/login
 
 ```json
 {
-  "error": {
-    "code": "validation_error",
-    "message": "Request validation failed",
-    "details": [
-      {
-        "field": "email",
-        "message": "Must be a valid email address"
-      }
-    ]
-  }
+  "code": 1001,
+  "message": "参数验证失败",
+  "errors": [
+    {
+      "field": "email",
+      "message": "邮箱格式不正确"
+    }
+  ],
+  "timestamp": 1704067200000
 }
 ```
 
@@ -125,7 +130,7 @@ POST   /api/v1/auth/login
 ### 基于偏移量（适合小数据集）
 
 ```
-GET /api/v1/users?page=2&per_page=20
+GET /api/v1/users?page=2&page_size=20
 ```
 
 ### 基于游标（适合大数据集）
@@ -153,10 +158,9 @@ GET /api/v1/products?sort=-created_at
 HTTP/1.1 429 Too Many Requests
 Retry-After: 60
 {
-  "error": {
-    "code": "rate_limit_exceeded",
-    "message": "Rate limit exceeded. Try again in 60 seconds."
-  }
+  "code": 1029,
+  "message": "请求过于频繁，请 60 秒后重试",
+  "timestamp": 1704067200000
 }
 ```
 
