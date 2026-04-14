@@ -28,11 +28,12 @@
 ### 1.3 禁止跨领域直接引用
 
 ```
-❌ 禁止：直接引用其他领域的内部实现
-import { orderRepository } from '@/domains/orders/repository'
+❌ 禁止：直接引用其他领域的 application / repository / mapper / infrastructure 内部实现
 
-✅ 正确：通过领域 index.ts 导入
-import { OrderService } from '@/domains/orders'
+✅ 正确：通过领域公开入口协作
+Java    -> <ModuleName>Module / <ModuleName>Facade
+Python  -> 模块根包 __init__.py 或 facade 文件
+Go      -> module.go / exports.go 中导出的接口
 ```
 
 ## 二、领域目录结构
@@ -43,15 +44,12 @@ import { OrderService } from '@/domains/orders'
 src/
 ├── modules/                      # 或 domains/
 │   ├── tasks/                    # 任务领域
-│   │   ├── index.ts             # 唯一对外出口（带完整 JSDoc）
-│   │   ├── service.ts           # 业务逻辑
-│   │   ├── repository.ts        # 数据访问
-│   │   ├── types.ts             # 领域类型
-│   │   ├── errors.ts            # 领域错误定义
-│   │   ├── events.ts           # 领域事件
-│   │   ├── __tests__/          # 领域内测试
-│   │   │   ├── test_service.ts
-│   │   │   └── test_repository.ts
+│   │   ├── index.md             # 模块索引，人和 AI 的统一入口
+│   │   ├── api/                 # 对外代码入口与契约
+│   │   ├── application/         # 用例编排、事务边界
+│   │   ├── domain/              # 聚合、实体、值对象、领域服务
+│   │   ├── infrastructure/      # DB、MQ、缓存、三方适配
+│   │   ├── tests/               # 模块内测试
 │   │   └── SPEC.md              # 领域规格说明
 │   │
 │   └── projects/                # 项目领域
@@ -101,7 +99,7 @@ src/
 │       ├── types.py            # 类型定义
 │       ├── errors.py           # 错误定义
 │       ├── events.py           # 事件定义
-│       └── __tests__/
+│       └── tests/
 │           ├── conftest.py
 │           └── test_service.py
 │
@@ -130,15 +128,16 @@ internal/
         └── errors.go
 ```
 
-## 三、入口文件规范（index.ts / module.go）
+## 三、模块入口规范
 
 ### 3.1 原则
 
-- **唯一出口**：领域所有对外能力必须通过 index.ts 暴露
-- **完整文档**：每个导出必须有 JSDoc 注释
+- **模块索引**：每个领域必须有 `index.md` 作为统一说明入口
+- **唯一出口**：每个领域必须有一个稳定的公开代码入口，外部只能从这里接入
+- **完整文档**：模块索引必须描述职责、对外能力、依赖和关键约束
 - **禁止内部泄漏**：禁止直接导出内部实现
 
-### 3.2 Java 模块定义
+### 3.2 Java 公开入口示例
 
 ```java
 // TaskModule.java
@@ -154,7 +153,7 @@ public class TaskModule {
 }
 ```
 
-### 3.3 Python 导出规范
+### 3.3 Python 公开入口示例
 
 ```python
 # __init__.py
@@ -196,7 +195,7 @@ __all__ = [
 ]
 ```
 
-### 3.4 Go 模块定义
+### 3.4 Go 公开入口示例
 
 ```go
 // module.go
@@ -231,13 +230,12 @@ func (m *Module) Export() *TaskModule {
 ### 4.1 禁止直接引用
 
 ```
-❌ 错误：领域 A 直接引用领域 B 的内部
-import { taskRepository } from '@/domains/tasks/repository'
-import { userRepository } from '@/domains/users/repository'
+❌ 错误：领域 A 直接引用领域 B 的 repository、mapper、service 实现
 
-✅ 正确：领域 A 通过领域 B 的 index.ts 导入
-import { TaskService } from '@/domains/tasks'  // 通过 index.ts
-import { UserService } from '@/domains/users'  // 通过 index.ts
+✅ 正确：领域 A 只依赖领域 B 的公开入口
+Java    -> 依赖对方 Module / Facade 暴露的接口
+Python  -> 从对方模块根包导出的公开符号进入
+Go      -> 依赖对方导出的接口与 DTO
 ```
 
 ### 4.2 跨领域调用示例
@@ -247,7 +245,7 @@ import { UserService } from '@/domains/users'  // 通过 index.ts
 # 领域 B: payments（支付）
 
 # orders/service.py
-from modules.payments import PaymentService  # 通过 index.ts
+from modules.payments import PaymentService  # 通过模块公开入口
 
 class OrderService:
     def __init__(self, payment_service: PaymentService):
@@ -427,7 +425,7 @@ public class TaskController {
 ### 7.1 单元测试
 
 ```python
-# tasks/__tests__/test_service.py
+# modules/tasks/tests/test_service.py
 
 def test_create_task_success():
     """正常创建任务"""
@@ -461,8 +459,8 @@ async def test_create_and_retrieve_task():
 
 ### 8.1 跨领域禁止
 
-- **禁止**绕过领域 index.ts 直接引用内部文件
-- **禁止**在领域 A 中导入领域 B 的 `repository.ts`、`service.ts` 等内部模块
+- **禁止**绕过领域公开入口直接引用内部文件
+- **禁止**在领域 A 中导入领域 B 的 repository、service、mapper、infrastructure 等内部模块
 - **禁止**在领域内部使用其他领域的数据库表
 
 ### 8.2 架构禁止
@@ -473,7 +471,7 @@ async def test_create_and_retrieve_task():
 
 ### 8.3 实现禁止
 
-- **禁止**领域内直接使用 `@prisma/client`、`taskMapper` 等原始客户端
+- **禁止**领域内直接使用 `taskMapper`、SQLAlchemy Session、`gorm.DB` 等原始客户端
 - **禁止**在领域内硬编码外部服务 URL
 - **禁止**领域内直接处理跨领域事务
 
@@ -481,4 +479,4 @@ async def test_create_and_retrieve_task():
 
 - `rules/common/patterns.md` - 通用设计模式
 - `rules/company/coding-style.md` - 公司编码规范
-- `rules/common/architecture.md` - 架构设计规范
+- `skills/backender/PLAN/architecture.md` - 后端架构设计规范
