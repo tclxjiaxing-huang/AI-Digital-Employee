@@ -58,11 +58,18 @@
 
 ## 命名规范
 
-- 变量和函数：`camelCase` + 描述性名称
-- 布尔值：优先使用 `is`、`has`、`should` 或 `can` 前缀
-- 接口、类型和组件：`PascalCase`
-- 常量：`UPPER_SNAKE_CASE`
-- 自定义 hooks：`camelCase` + `use` 前缀
+命名默认遵循语言社区惯例，通用规则不覆盖语言本身的主流写法。
+
+| 类型 | Java | Python | Go |
+|------|------|--------|-----|
+| 类、接口、类型 | PascalCase | PascalCase | PascalCase |
+| 函数、方法、变量 | camelCase | snake_case | camelCase |
+| 常量 | UPPER_SNAKE_CASE | UPPER_SNAKE_CASE | PascalCase（导出）/ camelCase（包内）；仅在协议或历史兼容场景下使用 UPPER_SNAKE_CASE |
+| 包名 / 模块名 | 全小写 | 全小写 | 全小写 |
+| 布尔值 | is/has/should 前缀 | is/has/should 前缀 | 优先语义化命名，必要时使用 is/has/can 前缀 |
+| 文件名 | PascalCase.java | snake_case.py | snake_case.go |
+
+框架特定命名遵循框架规范，例如 React hooks 使用 `useXxx`，但这不属于跨语言基础规则。
 
 ## 应避免的代码味道
 
