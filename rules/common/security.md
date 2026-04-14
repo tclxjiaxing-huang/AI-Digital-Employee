@@ -25,7 +25,7 @@
 发现安全问题时的处理：
 
 1. **立即停止**
-2. 使用 **security-reviewer** agent
+2. 使用 **code-reviewer** agent 进行安全审查
 3. 在继续前修复 CRITICAL 问题
 4. 轮换任何已泄露的密钥
 5. 审查整个代码库是否有类似问题

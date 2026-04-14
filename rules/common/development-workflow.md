@@ -13,13 +13,13 @@
    - 当满足需求时，优先采用或移植成熟方案，而非编写全新代码。
 
 1. **先规划**
-   - 使用 **planner** agent 创建实施计划
+   - 使用 **product-manager** agent 创建实施计划
    - 编码前生成规划文档：PRD、架构、tech_doc、task_list
    - 识别依赖和风险
    - 分解为多个阶段
 
 2. **TDD 方法**
-   - 使用 **tdd-guide** agent
+   - 使用 **test-engineer** agent
    - 先写测试（RED）
    - 实现以通过测试（GREEN）
    - 重构（IMPROVE）

@@ -6,24 +6,21 @@
 
 | Agent | 用途 | 使用时机 |
 |-------|------|---------|
-| planner | 实施规划 | 复杂功能、重构 |
-| architect | 系统设计 | 架构决策 |
-| tdd-guide | 测试驱动开发 | 新功能、bug 修复 |
+| product-manager | 规划与需求拆解 | 复杂功能、重构、架构梳理 |
+| backend-engineer | 后端实现 | API、服务、数据库、集成逻辑 |
+| frontend-engineer | 前端实现 | 页面、交互、前端状态管理 |
+| test-engineer | 测试设计与 TDD | 新功能、bug 修复、测试补齐 |
 | code-reviewer | 代码审查 | 编写代码后 |
-| security-reviewer | 安全分析 | 提交前 |
-| build-error-resolver | 修复构建错误 | 构建失败时 |
-| e2e-runner | 端到端测试 | 关键用户流程 |
-| refactor-cleaner | 死代码清理 | 代码维护 |
-| doc-updater | 文档更新 | 更新文档时 |
+| e2e-tester | 端到端测试 | 关键用户流程 |
 
 ## 主动使用 Agent
 
 无需用户提示即可使用：
 
-1. 复杂功能请求 -> 使用 **planner** agent
+1. 复杂功能请求 -> 使用 **product-manager** agent
 2. 代码刚编写/修改完成 -> 使用 **code-reviewer** agent
-3. Bug 修复或新功能 -> 使用 **tdd-guide** agent
-4. 架构决策 -> 使用 **architect** agent
+3. Bug 修复或新功能 -> 使用 **test-engineer** agent
+4. 架构决策 -> 使用 **product-manager** agent
 
 ## 并行任务执行
 

@@ -37,7 +37,7 @@
 
 ## 安全审查触发条件
 
-**停止并使用 security-reviewer agent：**
+**停止并使用 code-reviewer agent：**
 
 - 认证或授权代码
 - 用户输入处理
@@ -62,8 +62,7 @@
 
 | Agent | 用途 |
 |-------|------|
-| **code-reviewer** | 代码质量、模式、最佳实践 |
-| **security-reviewer** | 安全漏洞、OWASP Top 10 |
+| **code-reviewer** | 代码质量、安全风险、最佳实践 |
 
 ## 审查流程
 
