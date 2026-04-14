@@ -1,46 +1,39 @@
-# Java 规范
+# Java 规范导航
 
-> 本目录包含 Java 技术栈的编码规范，按版本分为两个子目录。
->
-> **重要**：`java.md` 是规则入口，**处理 Java 项目前必须先阅读它**，它包含版本自动检测逻辑。
+> `rules/java/java.md` 是 Java 项目的唯一入口。处理任何 Java 任务前，必须先读它完成版本判断，再进入对应的版本目录。
 
-## 版本目录
+## 实际目录关系
 
-| 目录 | 版本 | Spring Boot | 适用场景 |
-|------|------|-------------|----------|
-| `java8/` | Java 8 | 2.4.x | 遗留系统、兼容性要求高的场景 |
-| `java17/` | Java 17 | 3.x | 新项目、现代特性 |
+| 路径 | 定位 | 说明 |
+| ---- | ---- | ---- |
+| `rules/java/java.md` | 入口 | Java 版本检测和加载顺序 |
+| `rules/java/README.md` | 导航 | 当前文件，说明真实目录关系 |
+| `rules/java8/` | Java 8/11 | 遗留项目与兼容性优先场景 |
+| `rules/java17/` | Java 17+ | 新项目与现代特性场景 |
 
-## 版本选择
+## 推荐顺序
 
-```
-新项目 → Java 17
+```text
+先读 rules/java/java.md
      ↓
-遗留系统维护 → Java 8
+判定项目版本
      ↓
-需要迁移 → 先读 Java 8，再迁移到 Java 17
+进入 rules/java8/ 或 rules/java17/
+     ↓
+按需补充 rules/common/ 与 rules/company/
 ```
 
-## 公共规范
+## 版本速查
 
-以下文件两版本通用：
-
-- `hooks.md` - 工具钩子配置
-- `patterns.md` - 设计模式
-- `security.md` - 安全规范
-
-## 版本差异速查
-
-| 特性 | Java 8 | Java 17 |
-|------|--------|---------|
+| 特性 | Java 8 / 11 | Java 17+ |
+| ---- | ----------- | -------- |
+| Spring Boot | 2.4.x | 3.x |
 | DTO | `class` + `final` | `record` |
 | `var` | ❌ | ✅ |
 | Pattern Matching | ❌ | ✅ |
-| Sealed Classes | ❌ | ✅ |
 | Text Blocks | ❌ | ✅ |
-| 数据库测试 | H2 / Testcontainers | Testcontainers |
 
 ## 参考
 
-- `rules/company/coding-style.md` - 公司统一编码规范
-- `rules/common/` - 通用规范（Agent、代码审查、TDD 等）
+- `rules/common/README.md` - 通用规则导航
+- `rules/company/coding-style.md` - 公司差异补充

@@ -148,6 +148,6 @@ modules/
 
 ## 规范参考
 
-- `skills/JAVA-BACKEND/SKILL.md` - Java 项目规范
-- `skills/PYTHON-BACKEND/SKILL.md` - Python 项目规范
-- `skills/GOLANG-BACKEND/SKILL.md` - Go 项目规范
+- `skills/java-backend/SKILL.md` - Java 项目规范
+- `skills/python-backend/SKILL.md` - Python 项目规范
+- `skills/golang-backend/SKILL.md` - Go 项目规范

@@ -6,7 +6,7 @@
 
 - 本 Skill 仅适用于已确认是 Java 8 / Spring Boot 2.4.x 的内部后端项目。
 - 在读取本 Skill 前，必须先执行 `rules/java/java.md` 中的版本检测。
-- 如果项目检测结果为 Java 17+，应转而使用 `rules/java/java17/`，并把 `skills/backender/company/java.md` 作为 Java 17 补充参考。
+- 如果项目检测结果为 Java 17+，应转而使用 `rules/java17/`，并把 `skills/backender/company/java.md` 作为 Java 17 补充参考。
 
 ## 何时使用
 

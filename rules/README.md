@@ -1,0 +1,41 @@
+# Rules 导航
+
+> `rules/` 是仓库中的唯一权威规范层。`agents/`、`commands/` 和 `skills/` 只能引用或摘要这里的规则，不能重复定义同一条最终规范。
+
+## 加载顺序
+
+1. `rules/company/`：公司级差异与统一约束。
+2. `rules/common/`：跨语言的基础权威规则。
+3. `rules/backend/`：后端公共补充规则。
+4. 语言入口目录：如 Java 使用 `rules/java/java.md`。
+5. 版本或语言细分目录：如 `rules/java8/`、`rules/java17/`、`rules/python/`、`rules/golang/`。
+
+## 目录说明
+
+| 目录 | 定位 | 说明 |
+| ---- | ---- | ---- |
+| `company/` | 公司差异规则 | 只保留公司特有约束，不重复通用正文 |
+| `common/` | 基础权威规则 | 编码风格、DDD、数据库、安全、测试、Git、开发流程 |
+| `backend/` | 后端补充规则 | 后端文档、Git 补充、hooks |
+| `java/` | Java 入口 | 版本检测和 Java 规则加载顺序 |
+| `java8/` | Java 8/11 规则 | 遗留 Java 项目规范 |
+| `java17/` | Java 17+ 规则 | 现代 Java 项目规范 |
+| `python/` | Python 规则 | Python 专属规范 |
+| `golang/` | Go 规则 | Go 专属规范 |
+| `react/` `vue/` `typescript/` | 前端规则 | 对应技术栈专属规范 |
+| `electron/` `ios/` `mini-program/` | 端侧规则 | 平台专属规范 |
+
+## 当前权威文件
+
+- `common/coding-style.md`：基础编码规范唯一权威。
+- `common/git-workflow.md`：提交与 PR 的基础规范唯一权威。
+- `common/development-workflow.md`：开发流程唯一权威。
+- `common/ddd.md`：DDD 和模块边界唯一权威。
+- `backend/interface-documentation.md`：后端模块文档与接口文档唯一权威。
+- `company/api.md`：API 契约和响应格式唯一权威。
+
+## 使用原则
+
+- 规则正文只保留在权威文件中。
+- 领域索引和技能文档只保留摘要、示例和跳转。
+- 发现路径漂移、空入口或重复定义时，优先修复权威层和导航层。

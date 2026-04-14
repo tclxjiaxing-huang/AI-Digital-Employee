@@ -7,7 +7,7 @@
 ### 1.1 命名原则
 
 | 规则 | 说明 | 示例 |
-|------|------|------|
+| ---- | ---- | ---- |
 | 全小写 | 所有字符小写 | `task`, `user_project` |
 | 下划线分隔 | 使用下划线分隔单词 | `created_at`, `project_id` |
 | 单数名词 | 使用单数形式 | `task` 而非 `tasks` |
@@ -15,7 +15,7 @@
 
 ### 1.2 命名示例
 
-```
+```text
 ✅ 正确
 ├── task                         # 任务表
 ├── project                      # 项目表
@@ -55,11 +55,13 @@ CREATE TABLE task (
 ```
 
 **规范**：
+
 - 优先使用雪花 ID 或 UUID
 - 禁止使用有意义的主键（如业务编码）
 - 主键名称统一为 `id`
 
 **规范**：
+
 - 禁止使用数据库外键约束，关系完整性由应用层保证
 - 禁止使用级联删除（使用软删除）
 
@@ -82,12 +84,12 @@ CREATE TABLE task (
     -- 版本控制（可选）
     version INT NOT NULL DEFAULT 0
 );
-
+```
 
 ### 2.3 常用字段类型
 
 | 业务场景 | 推荐类型 | 备选 |
-|----------|----------|------|
+| -------- | -------- | ---- |
 | 状态/枚举 | `TINYINT` | `VARCHAR(20)` |
 | 金额/精确值 | `DECIMAL(19,4)` | `BIGINT`(分) |
 | 时间戳 | `TIMESTAMP` | `DATETIME` |
@@ -101,18 +103,17 @@ CREATE TABLE task (
 ### 3.1 索引类型选择
 
 | 索引类型 | 使用场景 | 示例 |
-|----------|----------|------|
+| -------- | -------- | ---- |
 | 主键索引 | 主键 | `PRIMARY KEY (id)` |
 | 唯一索引 | 唯一约束 | `UNIQUE (email)` |
 | 普通索引 | 加速查询 | `INDEX (project_id)` |
 | 组合索引 | 多条件查询 | `INDEX (project_id, status)` |
 | 全文索引 | 文本搜索 | `FULLTEXT (title, content)` |
 
-
 ### 3.2 索引命名规范
 
-```
-idx_<table>_<column(s)>
+```text
+idx_{table}_{columns}
 
 idx_task_project_id           -- 单列
 idx_task_project_status        -- 多列（按顺序）
@@ -208,7 +209,7 @@ public void transfer(Long fromId, Long toId, BigDecimal amount) {
 ```
 
 | 隔离级别 | 脏读 | 非重复读 | 幻读 | 性能 |
-|----------|------|----------|------|------|
+| -------- | ---- | -------- | ---- | ---- |
 | READ_UNCOMMITTED | 可能 | 可能 | 可能 | 最高 |
 | READ_COMMITTED | ❌ | 可能 | 可能 | - |
 | REPEATABLE_READ | ❌ | ❌ | 可能 | - |
@@ -339,7 +340,7 @@ LIMIT 20;
 ### 6.1 选型矩阵
 
 | 场景 | 推荐 | 备选 | 禁止 |
-|------|------|------|------|
+| ---- | ---- | ---- | ---- |
 | OLTP 主库 | PostgreSQL | MySQL | - |
 | OLAP/数据仓库 | ClickHouse | PostgreSQL | - |
 | 缓存 | Redis | Memcached | - |
@@ -376,7 +377,7 @@ engine = create_engine(
 
 ### 7.1 迁移文件命名
 
-```
+```text
 V{version}__{description}.sql
 
 V20240101_001__create_task_table.sql
@@ -433,6 +434,6 @@ ALTER TABLE task ALTER COLUMN title SET DEFAULT 0; -- PostgreSQL
 ## 九、参考
 
 - `rules/common/ddd.md` - DDD 领域划分规范
-- `rules/java/coding-style.md` - Java 编码规范
+- `rules/java/java.md` - Java 规则入口
 - `rules/python/coding-style.md` - Python 编码规范
 - `rules/golang/coding-style.md` - Go 编码规范
