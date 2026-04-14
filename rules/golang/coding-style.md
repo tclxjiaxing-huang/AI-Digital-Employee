@@ -1,6 +1,6 @@
 # Go 编码风格
 
-> 本文件继承 [common/coding-style.md](../common/coding-style.md)，包含 Go 特定内容。
+> 本文件继承 [company/coding-style.md](../company/coding-style.md)，包含 Go 特定内容。
 
 ## 格式化
 
