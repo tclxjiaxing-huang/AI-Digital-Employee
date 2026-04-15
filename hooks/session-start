@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+# 解析插件根目录
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+
+# 主流程：using-digital-employee（tcai 仅负责启动边界与 init 判定，见 skills/tcai/SKILL.md）
+main_skill_content=$(cat "${PLUGIN_ROOT}/skills/using-digital-employee/SKILL.md" 2>&1 || echo "Error reading using-digital-employee skill")
+
+# 用 bash 参数替换将字符串转义以便嵌入 JSON。
+# 每次 ${s//old/new} 为单次 C 层扫描，比逐字符循环快几个数量级。
+escape_for_json() {
+    local s="$1"
+    s="${s//\\/\\\\}"
+    s="${s//\"/\\\"}"
+    s="${s//$'\n'/\\n}"
+    s="${s//$'\r'/\\r}"
+    s="${s//$'\t'/\\t}"
+    printf '%s' "$s"
+}
+
+main_skill_escaped=$(escape_for_json "$main_skill_content")
+session_context="<EXTREMELY_IMPORTANT>\n你拥有「AI数字员工」 能力。\n\n**下文是你的「using-digital-employee」主流程技能全文。** 启动前是否具备 init-project 产物、技能索引建议见 \`skills/tcai/SKILL.md\`；其他技能请通过「Skill」工具读取。\n\n${main_skill_escaped}\n</EXTREMELY_IMPORTANT>"
+
+# 以 JSON 输出上下文注入。
+# Cursor 钩子期望 additional_context（蛇形命名）。
+# Claude Code 钩子期望 hookSpecificOutput.additionalContext（嵌套）。
+# Copilot CLI（v1.0.11+）等期望 additionalContext（顶层，SDK 约定）。
+# Claude Code 会同时读取 additional_context 与 hookSpecificOutput 且不去重，
+# 因此只应输出当前平台实际消费的那一个字段。
+if [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
+  # Cursor 会设置 CURSOR_PLUGIN_ROOT（也可能同时设置 CLAUDE_PLUGIN_ROOT）
+  printf '{\n  "additional_context": "%s"\n}\n' "$session_context"
+elif [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && [ -z "${COPILOT_CLI:-}" ]; then
+  # Claude Code 设置 CLAUDE_PLUGIN_ROOT 且未设置 COPILOT_CLI
+  printf '{\n  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }\n}\n' "$session_context"
+else
+  # Copilot CLI（COPILOT_CLI=1）或未知平台 — 使用 SDK 标准格式
+  printf '{\n  "additionalContext": "%s"\n}\n' "$session_context"
+fi
+
+exit 0

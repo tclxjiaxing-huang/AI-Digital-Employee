@@ -1,0 +1,16 @@
+{
+  "name": "ai-digital-employee",
+  "displayName": "AI数字员工",
+  "version": "1.0.0",
+  "description": "AI数字员工是一套将公司级前端、后端与各技术栈规范沉淀后，封装为AI编码插件的产物，可发布到 Cursor、Claude Code、Codex 等 AI 编码 CLI / IDE 生态，供组织内各岗位统一使用。",
+  "author": {
+    "name": "",
+    "email": ""
+  },
+  "license": "MIT",
+  "keywords": ["AI", "数字员工", "员工分身", "编码规范", "前端", "后端"],
+  "logo": "assets/logo.svg",
+  "skills": "./skills/",
+  "agents": "./agents/",
+  "commands": "./commands/"
+}
