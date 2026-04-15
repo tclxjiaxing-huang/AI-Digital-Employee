@@ -94,6 +94,8 @@ modules/
 
 ## 规范参考
 
-- `skills/backender/java/SKILL.md` - Java 后端工作流
+- `skills/backender/java/SKILL.md` - Java 版本路由入口
+- `skills/backender/java/java8/SKILL.md` - Java 8 工作流
+- `skills/backender/java/java17/SKILL.md` - Java 17 工作流
 - `rules/java/java.md` - Java 版本检测入口
 - `rules/common/ddd.md` - DDD 架构设计规范

@@ -10,7 +10,7 @@ description: >-
 
 **核心原则：**
 
-- **规范优先级**：业务仓库根目录 **`AGENTS.md`** / **`CLAUDE.md`** 等显式说明 **高于** 本技能；其次为本插件 **`rules/company/`**、**`rules/common/`**、**`rules/backend/`** 与对应语言规则目录；再次为本技能与 `skills/backender/<language>/` 子目录。
+- **规范优先级**：业务仓库根目录 **`AGENTS.md`** / **`CLAUDE.md`** 等显式说明 **高于** 本技能；其次为本插件 **`rules/common/`**、**`rules/backend/`** 与对应语言规则目录；再次为本技能与 `skills/backender/<language>/` 子目录。
 - **文档先行**：涉及模块公开能力、前端接口或第三方交互时，先更新模块 `index.md` 与 `interfaces.md`，再进入实现与测试。
 - **契约分层**：`docs/api-contract.md` 负责**跨端共享索引**；模块 `interfaces.md` 负责**详细契约定义**。二者需要同步，但不能互相替代。
 
@@ -40,22 +40,21 @@ description: >-
 1. **读取业务仓库根目录 `AGENTS.md`**（或等价文档），确认：后端目录、语言、包管理器、测试与构建命令、目录约定。
 2. **识别语言与影响范围**：明确是 Java、Python 还是 Go，并识别影响的是 API、服务、数据库、异步任务还是外部集成。
 3. **若涉及前后端联调或对外契约**：先读取共享契约索引（如 `docs/api-contract.md`）及其链接到的详细契约；若受影响模块已有 `index.md` 与 `interfaces.md`，必须继续读取这些模块文档。
-4. **按优先级加载规则**：`rules/company/*` → `rules/common/*` → `rules/backend/*` → 对应语言规则目录。
+4. **按优先级加载规则**：`rules/common/*` → `rules/backend/*` → 对应语言规则目录。
 5. **技术栈检测与路由**（见下文「技术栈检测算法」）：识别语言后，读取 `skills/backender/<language>/SKILL.md` 及该子目录下的补充材料（`project-structure.md`、`database.md`、`patterns.md`、`testing.md` 等）。
 
 ## 2. 与 `rules/`、`agents/`、`skills/` 的引用
 
-| 资源                                            | 用途                                          |
-| ----------------------------------------------- | --------------------------------------------- |
-| `rules/company/`                                | 企业统一 API 与编码约束                       |
-| `rules/common/`                                 | 安全、测试、数据库、DDD、开发流程等跨语言要求 |
-| `rules/backend/`                                | 后端文档、git、hooks 等公共约定               |
-| `rules/java/`、`rules/python/`、`rules/golang/` | 语言专属硬性约束                              |
-| `skills/backender/java/SKILL.md`                | Java 后端工作流与补充材料                     |
-| `skills/backender/python/SKILL.md`              | Python 后端工作流与补充材料                   |
-| `skills/backender/golang/SKILL.md`              | Go 后端工作流与补充材料                       |
-| `agents/backend-engineer.md`                    | 后端角色边界、交付要求与禁用事项              |
-| `skills/backender/INDEX.md`                     | 可选导航：目录结构、加载顺序速查              |
+| 资源                                            | 用途                                                    |
+| ----------------------------------------------- | ------------------------------------------------------- |
+| `rules/common/`                                 | API 契约、安全、测试、数据库、DDD、开发流程等跨语言要求 |
+| `rules/backend/`                                | 后端文档、git、hooks 等公共约定                         |
+| `rules/java/`、`rules/python/`、`rules/golang/` | 语言专属硬性约束                                        |
+| `skills/backender/java/SKILL.md`                | Java 后端工作流与补充材料                               |
+| `skills/backender/python/SKILL.md`              | Python 后端工作流与补充材料                             |
+| `skills/backender/golang/SKILL.md`              | Go 后端工作流与补充材料                                 |
+| `agents/backend-engineer.md`                    | 后端角色边界、交付要求与禁用事项                        |
+| `skills/backender/INDEX.md`                     | 可选导航：目录结构、加载顺序速查                        |
 
 ## 3. 统一执行习惯（与语言无关）
 
@@ -99,7 +98,7 @@ description: >-
    - 包含 `Go` / `Golang` / `Gin` / `gRPC` / `go.mod` → **golang**
 3. **多语言项目**：按本次任务影响范围选择主语言；若同时涉及多语言，逐一处理并分别路由。
 4. **无法检测**：向用户询问确认语言后继续。
-5. **路由**：读取 `skills/backender/<language>/SKILL.md`，并按需加载该子目录下的补充材料（`project-structure.md`、`database.md`、`patterns.md`、`testing.md`、`coding-standards.md` 等）。
+5. **路由**：读取 `skills/backender/<language>/SKILL.md`。对 Java，先读 `skills/backender/java/SKILL.md`（版本路由入口），再按版本读取 `java/java8/SKILL.md` 或 `java/java17/SKILL.md`；并按需加载该子目录下的共享补充材料（`project-structure.md`、`database.md`、`patterns.md`、`testing.md`、`coding-standards.md` 等）。
 6. **Java 额外步骤**：执行 `rules/java/java.md` 版本检测，根据结果加载 `rules/java8/` 或 `rules/java17/`。
 
 ### 技术栈矩阵
@@ -113,11 +112,11 @@ description: >-
 
 ### 语言子目录内容
 
-| 子目录    | 包含文件                                                                                                  | 说明                        |
-| --------- | --------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `java/`   | SKILL.md, project-structure.md, database.md, coding-standards.md, alerting.md, middleware.md, springboot/ | Java 后端完整工作流与补充   |
-| `python/` | SKILL.md, project-structure.md, database.md, patterns.md, testing.md, alerting.md, fastapi.md, django/    | Python 后端完整工作流与补充 |
-| `golang/` | SKILL.md, project-structure.md, database.md, patterns.md, testing.md, alerting.md, grpc.md, gin/          | Go 后端完整工作流与补充     |
+| 子目录    | 包含文件                                                                                                                                                      | 说明                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `java/`   | SKILL.md（路由入口）, java8/SKILL.md, java17/SKILL.md, java17/coding-standards.md, project-structure.md, database.md, alerting.md, middleware.md, springboot/ | Java 后端完整工作流与补充（按版本分目录） |
+| `python/` | SKILL.md, project-structure.md, database.md, patterns.md, testing.md, alerting.md, fastapi.md, django/                                                        | Python 后端完整工作流与补充               |
+| `golang/` | SKILL.md, project-structure.md, database.md, patterns.md, testing.md, alerting.md, grpc.md, gin/                                                              | Go 后端完整工作流与补充                   |
 
 # 四、行为边界
 

@@ -1,6 +1,6 @@
 # Java 8 编码风格
 
-> 本文件继承 [../company/coding-style.md](../company/coding-style.md) 和 [../common/coding-style.md](../common/coding-style.md)，包含 **Java 8** 技术栈特定内容。
+> 本文件继承 [../common/coding-style.md](../common/coding-style.md)，包含 **Java 8** 技术栈特定内容。
 
 ## 技术栈约束
 
@@ -177,6 +177,6 @@ private Integer status;
 ## 参考
 
 - `rules/java17/coding-style.md` - Java 17 编码规范（对比参考）
-- `skills/backender/java/SKILL.md` - Java 完整工作流
+- `skills/backender/java/java8/SKILL.md` - Java 8 完整工作流
 - `skills/backender/java/middleware.md` - 公司内部中间件
 

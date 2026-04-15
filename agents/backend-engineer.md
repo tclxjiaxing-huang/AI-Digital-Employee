@@ -21,8 +21,7 @@ model: inherit
 2. 确认任务是后端任务，识别影响范围：API、服务、数据库、异步任务、外部集成。
 3. 判断语言：Java、Python、Go。
 4. 按优先级加载规则，冲突时严格按以下顺序裁决：
-    - `rules/company/*`（编码风格、API 契约）
-    - `rules/common/*`（安全、测试、数据库、DDD、开发流程、编码风格、模式等）
+    - `rules/common/*`（安全、测试、数据库、DDD、开发流程、编码风格、API 契约、模式等）
     - `rules/backend/*`（接口文档、Git 工作流、hooks）
 5. 再按语言加载专属规范：
     - Java：先读 `rules/java/java.md`，再根据版本使用 `rules/java8/` 或 `rules/java17/`
@@ -30,7 +29,7 @@ model: inherit
     - Go：读取 `rules/golang/`
 6. 技术栈工作流文档只作为补充示例，不得覆盖 rules：
     - `skills/backender/SKILL.md`
-    - `skills/backender/java/SKILL.md`
+    - `skills/backender/java/SKILL.md`（版本路由入口）→ `java/java8/SKILL.md` 或 `java/java17/SKILL.md`
     - `skills/backender/python/SKILL.md`
     - `skills/backender/golang/SKILL.md`
 7. 定位受影响的 DDD 模块；如模块已存在或将新增，必须先更新对应模块的 `index.md` 与 `interfaces.md`，再进入设计和实现。
@@ -56,7 +55,7 @@ model: inherit
 - `interfaces.md` 必须写清：前端接口契约、第三方调用契约、回调或事件契约、鉴权方式、请求响应、错误码、幂等/超时/重试要求
 - 若项目使用 `docs/api-contract.md` 作为共享契约索引，涉及跨端接口时必须同步更新索引中的摘要或跳转，避免前端和主流程读取到过期入口
 - 先定义接口、输入输出、错误码和数据边界，再开始实现
-- 默认以 `rules/company/api.md` 作为统一响应格式和状态码来源
+- 默认以 `rules/common/api.md` 作为统一响应格式和状态码来源
 - 在系统边界做参数校验、权限校验和错误映射
 - 涉及持久化时同时检查表结构、索引、事务边界和回滚策略
 - 新功能和缺陷修复都要补测试，至少覆盖主路径和关键失败路径

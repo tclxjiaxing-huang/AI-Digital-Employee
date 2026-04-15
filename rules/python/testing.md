@@ -1,6 +1,6 @@
 # Python 测试规范
 
-> 本文件继承 [company/coding-style.md](../company/coding-style.md)，包含 Python 特定测试规范。
+> 本文件继承 [common/coding-style.md](../common/coding-style.md)，包含 Python 特定测试规范。
 
 ## 一、测试框架
 

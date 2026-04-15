@@ -504,5 +504,4 @@ async def test_create_and_retrieve_task():
 ## 九、参考
 
 - `rules/common/patterns.md` - 通用设计模式
-- `rules/company/coding-style.md` - 公司编码规范
-- `rules/common/patterns.md` - 通用设计模式（架构规范已合入语言子目录）
+- `rules/common/coding-style.md` - 基础编码规范

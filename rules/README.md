@@ -4,18 +4,16 @@
 
 ## 加载顺序
 
-1. `rules/company/`：公司级差异与统一约束。
-2. `rules/common/`：跨语言的基础权威规则。
-3. `rules/backend/`：后端公共补充规则。
-4. 语言入口目录：如 Java 使用 `rules/java/java.md`。
-5. 版本或语言细分目录：如 `rules/java8/`、`rules/java17/`、`rules/python/`、`rules/golang/`。
+1. `rules/common/`：跨语言的基础权威规则（含 API 契约）。
+2. `rules/backend/`：后端公共补充规则。
+3. 语言入口目录：如 Java 使用 `rules/java/java.md`。
+4. 版本或语言细分目录：如 `rules/java8/`、`rules/java17/`、`rules/python/`、`rules/golang/`。
 
 ## 目录说明
 
 | 目录 | 定位 | 说明 |
 | ---- | ---- | ---- |
-| `company/` | 公司差异规则 | 只保留公司特有约束，不重复通用正文 |
-| `common/` | 基础权威规则 | 编码风格、DDD、数据库、安全、测试、Git、开发流程 |
+| `common/` | 基础权威规则 | 编码风格、API 契约、DDD、数据库、安全、测试、Git、开发流程 |
 | `backend/` | 后端补充规则 | 后端文档、Git 补充、hooks |
 | `java/` | Java 入口 | 版本检测和 Java 规则加载顺序 |
 | `java8/` | Java 8/11 规则 | 遗留 Java 项目规范 |
@@ -32,7 +30,7 @@
 - `common/development-workflow.md`：开发流程唯一权威。
 - `common/ddd.md`：DDD 和模块边界唯一权威。
 - `backend/interface-documentation.md`：后端模块文档与接口文档唯一权威。
-- `company/api.md`：API 契约和响应格式唯一权威。
+- `common/api.md`：API 契约和响应格式唯一权威。
 
 ## 使用原则
 

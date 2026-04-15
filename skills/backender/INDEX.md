@@ -6,11 +6,10 @@
 
 - `rules/` 是最终裁决来源，`skills/` 是工作流和样例补充。
 - 当 `skills/` 与 `rules/` 冲突时，按以下顺序处理：
-  1. `rules/company/`
-  2. `rules/common/`
-  3. `rules/backend/`
-  4. 语言专属规则目录
-  5. `skills/`
+  1. `rules/common/`
+  2. `rules/backend/`
+  3. 语言专属规则目录
+  4. `skills/`
 - Java 项目必须先经过 `rules/java/java.md` 的版本判断，再进入 `rules/java8/` 或 `rules/java17/`。
 - 技术栈检测算法已内置于 `skills/backender/SKILL.md`，无需手动选择语言入口。
 
@@ -21,19 +20,23 @@ skills/backender/
 ├── SKILL.md                     # 统一入口：技术栈检测 + 路由 + 语言无关习惯
 ├── INDEX.md                     # 本文件：可选导航
 ├── java/                        # Java 后端完整工作流
-│   ├── SKILL.md                 # Java 后端工作流主文件
-│   ├── coding-standards.md      # Java 17+ 编码规范补充
-│   ├── project-structure.md     # Java 项目结构规范
-│   ├── database.md              # MySQL 数据库设计
-│   ├── alerting.md              # Java 监控告警
-│   ├── middleware.md             # 中间件使用
-│   ├── middleware/               # 中间件详细文档
+│   ├── SKILL.md                 # Java 版本路由入口
+│   ├── java8/                   # Java 8 / 11 工作流
+│   │   └── SKILL.md             # Java 8 后端工作流（Spring Boot 2.4.x）
+│   ├── java17/                  # Java 17+ 工作流
+│   │   ├── SKILL.md             # Java 17 后端工作流（Spring Boot 3.x）
+│   │   └── coding-standards.md  # Java 17+ 编码规范补充
+│   ├── project-structure.md     # Java 项目结构规范（共享）
+│   ├── database.md              # MySQL 数据库设计（共享）
+│   ├── alerting.md              # Java 监控告警（共享）
+│   ├── middleware.md             # 中间件使用（共享）
+│   ├── middleware/               # 中间件详细文档（共享）
 │       ├── dal.md               # DAL 数据访问层
 │       ├── mysql.md             # MySQL 连接
 │       ├── redis.md             # Redis（Redisson）
 │       ├── turbomq.md           # TurboMQ 消息队列
 │       └── elasticsearch.md     # Elasticsearch
-│   └── springboot/              # Spring Boot 专项
+│   └── springboot/              # Spring Boot 专项（共享）
 │       ├── SKILL.md             # Spring Boot 进阶
 │       ├── security.md          # 安全规范
 │       └── tdd.md               # 测试驱动开发
@@ -62,7 +65,9 @@ skills/backender/
 | 路径 | 定位 | 说明 |
 | ---- | ---- | ---- |
 | `skills/backender/SKILL.md` | 统一入口 | 技术栈检测 + 语言无关统一行为约束 + 路由 |
-| `skills/backender/java/SKILL.md` | Java 入口 | Java 后端工作流与样例；版本裁决仍以 `rules/java/java.md` 为准 |
+| `skills/backender/java/SKILL.md` | Java 版本路由 | 检测版本后路由到 `java/java8/` 或 `java/java17/` |
+| `skills/backender/java/java8/SKILL.md` | Java 8 入口 | Java 8 / Spring Boot 2.4.x 工作流 |
+| `skills/backender/java/java17/SKILL.md` | Java 17 入口 | Java 17+ / Spring Boot 3.x 工作流 |
 | `skills/backender/python/SKILL.md` | Python 入口 | Python 后端工作流与样例 |
 | `skills/backender/golang/SKILL.md` | Go 入口 | Go 后端工作流与样例 |
 
@@ -72,8 +77,10 @@ skills/backender/
 
 | 文件 | 说明 |
 | ---- | ---- |
-| `java/SKILL.md` | Java 后端工作流主文件 |
-| `java/coding-standards.md` | Java 17+ 编码规范（Spring Boot 服务） |
+| `java/SKILL.md` | Java 版本路由入口 |
+| `java/java8/SKILL.md` | Java 8 后端工作流（Spring Boot 2.4.x） |
+| `java/java17/SKILL.md` | Java 17 后端工作流（Spring Boot 3.x） |
+| `java/java17/coding-standards.md` | Java 17+ 编码规范补充 |
 | `java/project-structure.md` | Java 项目目录结构 + DDD 模块化 |
 | `java/database.md` | MySQL 数据库设计（命名、表结构、索引、迁移） |
 | `java/alerting.md` | Java 监控告警 |
@@ -112,21 +119,20 @@ skills/backender/
 ### Java
 
 ```text
-rules/company/*
-→ rules/common/*
+rules/common/*
 → rules/backend/*
 → skills/backender/SKILL.md（技术栈检测 + 语言无关习惯）
 → rules/java/java.md（版本检测）
 → rules/java8/* 或 rules/java17/*
-→ skills/backender/java/SKILL.md
-→ skills/backender/java/*（按需）
+→ skills/backender/java/SKILL.md（版本路由）
+→ skills/backender/java/java8/SKILL.md 或 java17/SKILL.md
+→ skills/backender/java/*（共享材料按需）
 ```
 
 ### Python
 
 ```text
-rules/company/*
-→ rules/common/*
+rules/common/*
 → rules/backend/*
 → skills/backender/SKILL.md（技术栈检测 + 语言无关习惯）
 → rules/python/*
@@ -137,8 +143,7 @@ rules/company/*
 ### Go
 
 ```text
-rules/company/*
-→ rules/common/*
+rules/common/*
 → rules/backend/*
 → skills/backender/SKILL.md（技术栈检测 + 语言无关习惯）
 → rules/golang/*
@@ -150,8 +155,7 @@ rules/company/*
 
 | 规范目录 | 定位 | 说明 |
 | ---------- | ---- | ---- |
-| `rules/company/` | 企业统一规范 | 编码风格、API 契约 |
-| `rules/common/` | 通用后端原则 | 安全、测试、数据库、DDD、工作流 |
+| `rules/common/` | 通用后端原则 | API 契约、安全、测试、数据库、DDD、工作流 |
 | `rules/backend/` | 后端公共规范 | Git 与 hooks 约束 |
 | `rules/java/` | Java 入口 | Java 版本检测与加载顺序 |
 | `rules/java8/` | Java 8 规范 | Java 8 / 11 项目使用 |

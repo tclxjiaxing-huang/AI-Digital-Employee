@@ -15,8 +15,7 @@
 	- `rules/common/code-review.md`
 	- `rules/common/security.md`
 	- `rules/common/coding-style.md`
-	- `rules/company/api.md`
-	- `rules/company/coding-style.md`
+	- `rules/common/api.md`
 3. 涉及后端时额外检查：
 	- `rules/common/database.md`
 	- `rules/common/testing.md`

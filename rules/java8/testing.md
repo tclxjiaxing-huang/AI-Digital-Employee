@@ -594,4 +594,4 @@ jobs:
 
 - `rules/common/testing.md` - 通用测试规范
 - `rules/java17/testing.md` - Java 17 测试规范（对比参考）
-- `skills/backender/java/SKILL.md` - Java 完整工作流
+- `skills/backender/java/java8/SKILL.md` - Java 8 完整工作流

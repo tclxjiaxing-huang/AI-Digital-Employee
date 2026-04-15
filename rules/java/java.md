@@ -47,11 +47,10 @@ grep -E "sourceCompatibility|targetCompatibility|java" build.gradle | head -5
 ## 规范文件加载顺序
 
 ```text
-1. rules/company/*.md         ← 公司规范（最高优先）
-2. rules/common/*.md          ← 通用规范
-3. rules/backend/*.md         ← 后端公共约定
-4. rules/java/java.md         ← 本文件（版本检测）
-5. rules/java8/*.md           ← Java 8 特定规范（版本检测后）
+1. rules/common/*.md          ← 通用规范（含 API 契约）
+2. rules/backend/*.md         ← 后端公共约定
+3. rules/java/java.md         ← 本文件（版本检测）
+4. rules/java8/*.md           ← Java 8 特定规范（版本检测后）
    或
    rules/java17/*.md          ← Java 17 特定规范（版本检测后）
 ```
