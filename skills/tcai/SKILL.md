@@ -53,13 +53,14 @@ description: >-
 | 项目级 Agent 说明 | 仓库根目录 `AGENTS.md` | 存在即可；内容可由团队后续补全 |
 | 需求文档目录 | `docs/PRD/` | 目录存在即可 |
 | 统一契约入口 | `docs/api-contract.md` | 文件存在即可 |
-| 审查报告目录 | `docs/code-review-reports/` | 目录存在即可 |
 | 知识库目录 | `docs/wikis/` | 目录存在即可 |
 
 **判定逻辑：**
 
 - 上述 **全部满足** → 视为 **已就绪**，可进入 `using-digital-employee` 所描述的主流程（并遵守项目 `AGENTS.md`）。
 - **任一缺失** → 视为 **未就绪**：主会话应 **先** 按 `init-project` 技能 **仅创建缺失项**（不覆盖已有文件），再进入主流程。
+
+**补充说明：** 代码审查报告默认与对应需求的 `PRD.md` 放在同一子目录，例如 `docs/PRD/<需求目录>/code-review-report.md`；因此**不**把单独的根目录作为启动就绪前置条件。
 
 ## 2. 未就绪时的处理
 

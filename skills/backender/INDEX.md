@@ -1,6 +1,6 @@
 # 后端 Skills 索引
 
-> AI 数字员工后端 Skills 体系索引。本文档只描述仓库中当前真实存在的文件和推荐加载顺序。
+> AI 数字员工后端 Skills 体系索引。统一入口见 `skills/backender/SKILL.md`；本文档为可选导航，描述仓库中当前真实存在的文件和推荐加载顺序。
 
 ## 使用原则
 
@@ -12,108 +12,104 @@
   4. 语言专属规则目录
   5. `skills/`
 - Java 项目必须先经过 `rules/java/java.md` 的版本判断，再进入 `rules/java8/` 或 `rules/java17/`。
-
-## MBC 方法论映射
-
-| MBC 环节 | 当前落点 |
-| ---------- | ---------- |
-| Plan（计划） | 技术选型、架构设计 |
-| Organize（组织） | 项目结构 |
-| Execute（执行） | API 与数据库规范 |
-| Control（控制） | 测试目录已预留 |
-| Act（改善） | 当前收敛在语言专项告警文档中，无独立 `ACT/` 目录 |
+- 技术栈检测算法已内置于 `skills/backender/SKILL.md`，无需手动选择语言入口。
 
 ## 当前目录结构
 
 ```text
-skills/
-├── backender/
-│   ├── INDEX.md
-│   ├── PLAN/
-│   │   ├── architecture.md
-│   │   └── technology-stack.md
-│   ├── ORGANIZE/
-│   │   └── project-structure.md
-│   ├── EXECUTE/
-│   │   ├── SKILL.md
-│   │   └── database/
-│   │       ├── SKILL.md
-│   │       └── postgres.md
-│   ├── CONTROL/
-│   │   └── testing/             # 当前为空，预留目录
-│   ├── company/
-│   │   ├── golang.md
-│   │   ├── java.md
-│   │   └── python.md
-│   ├── golang/
-│   │   ├── alerting.md
-│   │   ├── grpc.md
-│   │   └── gin/
-│   │       └── SKILL.md
-│   ├── java/
-│   │   ├── alerting.md
-│   │   ├── middleware.md
-│   │   └── springboot/
-│   │       ├── SKILL.md
-│   │       ├── security.md
-│   │       └── tdd.md
-│   └── python/
-│       ├── alerting.md
-│       ├── fastapi.md
-│       └── django/
-│           └── SKILL.md
-├── golang-backend/
-│   └── SKILL.md
-├── java-backend/
-│   └── SKILL.md
-└── python-backend/
-    └── SKILL.md
+skills/backender/
+├── SKILL.md                     # 统一入口：技术栈检测 + 路由 + 语言无关习惯
+├── INDEX.md                     # 本文件：可选导航
+├── company/                     # 企业专属补充
+│   ├── golang.md
+│   ├── java.md
+│   └── python.md
+├── java/                        # Java 后端完整工作流
+│   ├── SKILL.md                 # Java 后端工作流主文件
+│   ├── coding-standards.md      # Java 17+ 编码规范补充
+│   ├── project-structure.md     # Java 项目结构规范
+│   ├── database.md              # MySQL 数据库设计
+│   ├── alerting.md              # Java 监控告警
+│   ├── middleware.md             # 中间件使用
+│   ├── middleware/               # 中间件详细文档
+│       ├── dal.md               # DAL 数据访问层
+│       ├── mysql.md             # MySQL 连接
+│       ├── redis.md             # Redis（Redisson）
+│       ├── turbomq.md           # TurboMQ 消息队列
+│       └── elasticsearch.md     # Elasticsearch
+│   └── springboot/              # Spring Boot 专项
+│       ├── SKILL.md             # Spring Boot 进阶
+│       ├── security.md          # 安全规范
+│       └── tdd.md               # 测试驱动开发
+├── python/                      # Python 后端完整工作流
+│   ├── SKILL.md                 # Python 后端工作流主文件
+│   ├── patterns.md              # Python 开发模式
+│   ├── testing.md               # Python 测试模式
+│   ├── project-structure.md     # Python 项目结构规范
+│   ├── database.md              # PostgreSQL 数据库设计
+│   ├── alerting.md              # Python 监控告警
+│   ├── fastapi.md               # FastAPI 专项
+│   └── django/                  # Django 专项
+└── golang/                      # Go 后端完整工作流
+    ├── SKILL.md                 # Go 后端工作流主文件
+    ├── patterns.md              # Go 开发模式
+    ├── testing.md               # Go 测试模式
+    ├── project-structure.md     # Go 项目结构规范
+    ├── database.md              # PostgreSQL 数据库设计
+    ├── alerting.md              # Go 监控告警
+    ├── grpc.md                  # gRPC 专项
+    └── gin/                     # Gin 专项
 ```
 
 ## 快速入口
 
 | 路径 | 定位 | 说明 |
 | ---- | ---- | ---- |
-| `skills/java-backend/SKILL.md` | Java 快速入口 | Java 后端工作流与样例；版本裁决仍以 `rules/java/java.md` 为准 |
-| `skills/python-backend/SKILL.md` | Python 快速入口 | Python 后端工作流与样例 |
-| `skills/golang-backend/SKILL.md` | Go 快速入口 | Go 后端工作流与样例 |
+| `skills/backender/SKILL.md` | 统一入口 | 技术栈检测 + 语言无关统一行为约束 + 路由 |
+| `skills/backender/java/SKILL.md` | Java 入口 | Java 后端工作流与样例；版本裁决仍以 `rules/java/java.md` 为准 |
+| `skills/backender/python/SKILL.md` | Python 入口 | Python 后端工作流与样例 |
+| `skills/backender/golang/SKILL.md` | Go 入口 | Go 后端工作流与样例 |
 
-## 二级规范定位
+## 语言子目录内容
 
-### Plan
+### Java
 
-| 规范 | 文件 | 说明 |
-| ---- | ---- | ---- |
-| 技术选型 | `backender/PLAN/technology-stack.md` | 各语言技术栈约束 |
-| 架构设计 | `backender/PLAN/architecture.md` | DDD 边界、模块划分、单入口约束 |
+| 文件 | 说明 |
+| ---- | ---- |
+| `java/SKILL.md` | Java 后端工作流主文件 |
+| `java/coding-standards.md` | Java 17+ 编码规范（Spring Boot 服务） |
+| `java/project-structure.md` | Java 项目目录结构 + DDD 模块化 |
+| `java/database.md` | MySQL 数据库设计（命名、表结构、索引、迁移） |
+| `java/alerting.md` | Java 监控告警 |
+| `java/middleware.md` | 中间件总览（DAL / DSF / TurboMQ / Redisson / ES） |
+| `java/middleware/*.md` | 各中间件详细接入（dal, mysql, redis, turbomq, elasticsearch） |
+| `java/springboot/` | Spring Boot 安全、TDD 专项；在 `java/SKILL.md` 之后按需加载 |
 
-### Organize
+### Python
 
-| 规范 | 文件 | 说明 |
-| ---- | ---- | ---- |
-| 项目结构 | `backender/ORGANIZE/project-structure.md` | 目录划分规范 |
+| 文件 | 说明 |
+| ---- | ---- |
+| `python/SKILL.md` | Python 后端工作流主文件 |
+| `python/patterns.md` | Python 开发模式与最佳实践 |
+| `python/testing.md` | pytest + TDD 测试策略 |
+| `python/project-structure.md` | Python 项目目录结构 + DDD 模块化 |
+| `python/database.md` | PostgreSQL 数据库模式与优化 |
+| `python/alerting.md` | Python 监控告警 |
+| `python/fastapi.md` | FastAPI 专项；在 `python/SKILL.md` 之后按需加载 |
+| `python/django/` | Django 专项；在 `python/SKILL.md` 之后按需加载 |
 
-### Execute
+### Go
 
-| 规范 | 文件 | 说明 |
-| ---- | ---- | ---- |
-| API 设计 | `backender/EXECUTE/SKILL.md` | API 设计模式与 REST 约定 |
-| 数据库设计 | `backender/EXECUTE/database/SKILL.md` | 通用数据库设计 |
-| PostgreSQL 补充 | `backender/EXECUTE/database/postgres.md` | PostgreSQL 专项模式 |
-
-### Control
-
-| 规范 | 文件 | 说明 |
-| ---- | ---- | ---- |
-| 测试目录 | `backender/CONTROL/testing/` | 当前为空，后续补充专门测试 skill |
-
-### Act
-
-| 规范 | 文件 | 说明 |
-| ---- | ---- | ---- |
-| Java 告警 | `backender/java/alerting.md` | Java 监控告警 |
-| Python 告警 | `backender/python/alerting.md` | Python 监控告警 |
-| Go 告警 | `backender/golang/alerting.md` | Go 监控告警 |
+| 文件 | 说明 |
+| ---- | ---- |
+| `golang/SKILL.md` | Go 后端工作流主文件 |
+| `golang/patterns.md` | Go 开发模式与最佳实践 |
+| `golang/testing.md` | Go 测试模式（表格驱动、TDD） |
+| `golang/project-structure.md` | Go 项目目录结构 + DDD 模块化 |
+| `golang/database.md` | PostgreSQL 数据库模式与优化 |
+| `golang/alerting.md` | Go 监控告警 |
+| `golang/grpc.md` | gRPC 专项；在 `golang/SKILL.md` 之后按需加载 |
+| `golang/gin/` | Gin 专项；在 `golang/SKILL.md` 之后按需加载 |
 
 ## 推荐加载顺序
 
@@ -123,13 +119,11 @@ skills/
 rules/company/*
 → rules/common/*
 → rules/backend/*
-→ rules/java/java.md
+→ skills/backender/SKILL.md（技术栈检测 + 语言无关习惯）
+→ rules/java/java.md（版本检测）
 → rules/java8/* 或 rules/java17/*
-→ skills/backender/PLAN/*
-→ skills/backender/ORGANIZE/*
-→ skills/backender/EXECUTE/*
-→ skills/backender/java/*
-→ skills/java-backend/SKILL.md
+→ skills/backender/java/SKILL.md
+→ skills/backender/java/*（按需：project-structure, database, coding-standards 等）
 ```
 
 ### Python
@@ -138,12 +132,10 @@ rules/company/*
 rules/company/*
 → rules/common/*
 → rules/backend/*
+→ skills/backender/SKILL.md（技术栈检测 + 语言无关习惯）
 → rules/python/*
-→ skills/backender/PLAN/*
-→ skills/backender/ORGANIZE/*
-→ skills/backender/EXECUTE/*
-→ skills/backender/python/*
-→ skills/python-backend/SKILL.md
+→ skills/backender/python/SKILL.md
+→ skills/backender/python/*（按需：project-structure, database, patterns, testing 等）
 ```
 
 ### Go
@@ -152,12 +144,10 @@ rules/company/*
 rules/company/*
 → rules/common/*
 → rules/backend/*
+→ skills/backender/SKILL.md（技术栈检测 + 语言无关习惯）
 → rules/golang/*
-→ skills/backender/PLAN/*
-→ skills/backender/ORGANIZE/*
-→ skills/backender/EXECUTE/*
-→ skills/backender/golang/*
-→ skills/golang-backend/SKILL.md
+→ skills/backender/golang/SKILL.md
+→ skills/backender/golang/*（按需：project-structure, database, patterns, testing 等）
 ```
 
 ## Rules 引用

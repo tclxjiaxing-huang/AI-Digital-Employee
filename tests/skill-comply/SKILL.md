@@ -1,6 +1,7 @@
 # skill-comply: 自动化合规性测量
 
 Measures whether coding agents actually follow skills, rules, or agent definitions by:
+
 1. Auto-generating expected behavioral sequences (specs) from any .md file
 2. Auto-generating scenarios with decreasing prompt strictness (supportive → neutral → competing)
 3. Running `claude -p` and capturing tool call traces via stream-json
@@ -28,7 +29,7 @@ Measures whether coding agents actually follow skills, rules, or agent definitio
 python -m tests.skill_comply.scripts.run rules/common/testing.md
 
 # 干运行（无成本，仅生成 spec 和 scenarios）
-python -m tests.skill_comply.scripts.run --dry-run skills/java-backend/SKILL.md
+python -m tests.skill_comply.scripts.run --dry-run skills/backender/java/SKILL.md
 
 # 自定义模型
 python -m tests.skill_comply.scripts.run --gen-model haiku --model sonnet <path>
@@ -41,6 +42,7 @@ python -m tests.skill_comply.scripts.run --gen-model haiku --model sonnet <path>
 ## 报告内容
 
 报告是自包含的，包括：
+
 1. 预期行为序列（自动生成的 spec）
 2. 场景提示（每个严格级别的请求内容）
 3. 每个场景的合规性分数

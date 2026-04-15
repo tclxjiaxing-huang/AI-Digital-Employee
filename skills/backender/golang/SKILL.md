@@ -5,21 +5,22 @@
 ## 何时使用
 
 当你需要开发 Go 后端服务时使用此 Skill：
+
 - 创建新的 Go 微服务
 - 维护现有的 Go 系统
 - 遵循企业 Go 规范进行开发
 
 ## 技术栈
 
-| 组件 | 版本 | 说明 |
-|------|------|------|
-| Go | 1.21+ | 主要版本 |
-| Gin | 1.9.x | HTTP 框架 |
-| GORM | 1.25.x | ORM |
-| go-redis | 9.x | Redis 客户端 |
-| Zap | 1.26.x | 日志 |
-| Viper | 1.18.x | 配置管理 |
-| golang-jwt | 5.x | JWT 处理 |
+| 组件       | 版本   | 说明         |
+| ---------- | ------ | ------------ |
+| Go         | 1.21+  | 主要版本     |
+| Gin        | 1.9.x  | HTTP 框架    |
+| GORM       | 1.25.x | ORM          |
+| go-redis   | 9.x    | Redis 客户端 |
+| Zap        | 1.26.x | 日志         |
+| Viper      | 1.18.x | 配置管理     |
+| golang-jwt | 5.x    | JWT 处理     |
 
 ---
 
@@ -174,11 +175,11 @@ func (s *UserService) GetByID(ctx context.Context, id int64) (*User, error) {
 ```go
 func (h *UserHandler) GetUser(c *gin.Context) {
     ctx := c.Request.Context()
-    
+
     // 必须设置超时
     ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
     defer cancel()
-    
+
     user, err := h.userService.GetUser(ctx, id)
     if err != nil {
         handleError(c, err)
@@ -247,17 +248,17 @@ func (r *userRepository) Delete(ctx context.Context, id int64) error {
 func (r *userRepository) List(ctx context.Context, page, size int) ([]*User, int64, error) {
     var users []*User
     var total int64
-    
+
     offset := (page - 1) * size
-    
+
     if err := r.db.WithContext(ctx).Model(&User{}).Count(&total).Error; err != nil {
         return nil, 0, err
     }
-    
+
     if err := r.db.WithContext(ctx).Offset(offset).Limit(size).Order("id DESC").Find(&users).Error; err != nil {
         return nil, 0, err
     }
-    
+
     return users, total, nil
 }
 ```
@@ -291,13 +292,13 @@ func (s *UserService) GetUser(ctx context.Context, id int64) (*UserResponse, err
             return &user, nil
         }
     }
-    
+
     // 2. 缓存未命中，查数据库
     user, err := s.repo.FindByID(ctx, id)
     if err != nil {
         return nil, fmt.Errorf("get user: %w", err)
     }
-    
+
     // 3. 回填缓存
     resp := &UserResponse{
         ID:       user.ID,
@@ -307,7 +308,7 @@ func (s *UserService) GetUser(ctx context.Context, id int64) (*UserResponse, err
     if data, err := json.Marshal(resp); err == nil {
         s.cache.Set(ctx, cacheKey, data, 10*time.Minute)
     }
-    
+
     return resp, nil
 }
 
@@ -320,7 +321,7 @@ func (s *UserService) CreateUser(ctx context.Context, req *CreateUserRequest) (*
     if existing != nil {
         return nil, NewBadRequestError("user already exists")
     }
-    
+
     // 创建用户
     user := &User{
         Username: req.Username,
@@ -329,7 +330,7 @@ func (s *UserService) CreateUser(ctx context.Context, req *CreateUserRequest) (*
     if err := s.repo.Create(ctx, user); err != nil {
         return nil, fmt.Errorf("create user: %w", err)
     }
-    
+
     return &UserResponse{
         ID:       user.ID,
         Username: user.Username,
@@ -371,31 +372,31 @@ func (h *UserHandler) GetUser(c *gin.Context) {
         response.BadRequest(c, "invalid id")
         return
     }
-    
+
     resp, err := h.service.GetUser(ctx, id)
     if err != nil {
         h.handleError(c, err)
         return
     }
-    
+
     response.Success(c, resp)
 }
 
 func (h *UserHandler) CreateUser(c *gin.Context) {
     ctx := c.Request.Context()
-    
+
     var req CreateUserRequest
     if err := c.ShouldBindJSON(&req); err != nil {
         response.BadRequest(c, "invalid request")
         return
     }
-    
+
     resp, err := h.service.CreateUser(ctx, &req)
     if err != nil {
         h.handleError(c, err)
         return
     }
-    
+
     response.Created(c, resp)
 }
 
@@ -477,9 +478,9 @@ func Logging(logger *zap.Logger) gin.HandlerFunc {
         start := time.Now()
         path := c.Request.URL.Path
         query := c.Request.URL.RawQuery
-        
+
         c.Next()
-        
+
         logger.Info("request",
             zap.String("method", c.Request.Method),
             zap.String("path", path),
@@ -503,19 +504,19 @@ func Auth(jwtSecret string) gin.HandlerFunc {
             c.Abort()
             return
         }
-        
+
         // Bearer token
         if len(token) > 7 && token[:7] == "Bearer " {
             token = token[7:]
         }
-        
+
         claims, err := parseToken(token, jwtSecret)
         if err != nil {
             response.Unauthorized(c, "invalid token")
             c.Abort()
             return
         }
-        
+
         c.Set("user_id", claims.UserID)
         c.Next()
     }
@@ -533,23 +534,23 @@ type Claims struct {
 func RateLimit(redisClient *redis.Client, rate int, window time.Duration) gin.HandlerFunc {
     return func(c *gin.Context) {
         key := fmt.Sprintf("ratelimit:%s:%s", c.ClientIP(), c.FullPath())
-        
+
         count, err := redisClient.Incr(c.Request.Context(), key).Result()
         if err != nil {
             c.Next()
             return
         }
-        
+
         if count == 1 {
             redisClient.Expire(c.Request.Context(), key, window)
         }
-        
+
         if count > int64(rate) {
             response.TooManyRequests(c, "rate limit exceeded")
             c.Abort()
             return
         }
-        
+
         c.Next()
     }
 }
@@ -567,17 +568,17 @@ func NewPostgresDB(dsn string) (*gorm.DB, error) {
     if err != nil {
         return nil, fmt.Errorf("open db: %w", err)
     }
-    
+
     sqlDB, err := db.DB()
     if err != nil {
         return nil, fmt.Errorf("get sql.DB: %w", err)
     }
-    
+
     // 连接池配置
     sqlDB.SetMaxOpenConns(25)
     sqlDB.SetMaxIdleConns(10)
     sqlDB.SetConnMaxLifetime(5 * time.Minute)
-    
+
     return db, nil
 }
 ```
@@ -596,14 +597,14 @@ func NewRedisClient(addr, password string, db int) (*redis.Client, error) {
         ReadTimeout:  3 * time.Second,
         WriteTimeout:  3 * time.Second,
     })
-    
+
     ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
     defer cancel()
-    
+
     if err := client.Ping(ctx).Err(); err != nil {
         return nil, fmt.Errorf("ping redis: %w", err)
     }
-    
+
     return client, nil
 }
 ```
@@ -651,16 +652,16 @@ type Config struct {
 func LoadConfig(path string) (*Config, error) {
     viper.SetConfigFile(path)
     viper.AutomaticEnv()
-    
+
     if err := viper.ReadInConfig(); err != nil {
         return nil, err
     }
-    
+
     var cfg Config
     if err := viper.Unmarshal(&cfg); err != nil {
         return nil, err
     }
-    
+
     return &cfg, nil
 }
 ```
@@ -696,12 +697,12 @@ func TestUserService_CreateUser(t *testing.T) {
             wantErr: true,
         },
     }
-    
+
     for _, tt := range tests {
         t.Run(tt.name, func(t *testing.T) {
             repo := &mockUserRepository{}
             svc := NewUserService(repo, zap.NewNop(), nil)
-            
+
             _, err := svc.CreateUser(context.Background(), tt.req)
             if (err != nil) != tt.wantErr {
                 t.Errorf("CreateUser() error = %v, wantErr %v", err, tt.wantErr)
@@ -721,15 +722,15 @@ go test -race ./...
 
 ## 十、检查清单
 
-| 检查项 | 说明 | 状态 |
-|--------|------|------|
-| go mod tidy | 依赖必须干净 | ⬜ |
-| go vet | 无警告 | ⬜ |
-| golangci-lint | 通过所有检查 | ⬜ |
-| 错误包装 | 禁止裸 return | ⬜ |
-| Context | 所有函数传递 ctx | ⬜ |
-| Repository 接口 | 便于测试 mock | ⬜ |
-| 日志 | 使用 Zap 结构化日志 | ⬜ |
+| 检查项          | 说明                | 状态 |
+| --------------- | ------------------- | ---- |
+| go mod tidy     | 依赖必须干净        | ⬜   |
+| go vet          | 无警告              | ⬜   |
+| golangci-lint   | 通过所有检查        | ⬜   |
+| 错误包装        | 禁止裸 return       | ⬜   |
+| Context         | 所有函数传递 ctx    | ⬜   |
+| Repository 接口 | 便于测试 mock       | ⬜   |
+| 日志            | 使用 Zap 结构化日志 | ⬜   |
 
 ---
 
@@ -738,8 +739,8 @@ go test -race ./...
 - `skills/backender/golang/gin/SKILL.md` - Gin 框架深入
 - `skills/backender/golang/grpc.md` - gRPC 开发
 - `skills/backender/golang/alerting.md` - 监控告警
-- `skills/backender/api/SKILL.md` - API 设计规范
-- `skills/backender/database/SKILL.md` - 数据库设计
+- `skills/backender/golang/project-structure.md` - 项目结构规范
+- `skills/backender/golang/database.md` - PostgreSQL 数据库设计
 - `rules/golang/coding-style.md` - Go 编码规范
 - `rules/golang/testing.md` - 测试规范
 - `rules/golang/security.md` - 安全规范

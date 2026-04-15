@@ -225,5 +225,5 @@ private Integer status;
 ## 参考
 
 - `rules/java8/coding-style.md` - Java 8 编码规范（遗留代码参考）
-- `skills/java-backend/SKILL.md` - Java 完整工作流
+- `skills/backender/java/SKILL.md` - Java 完整工作流
 - `skills/backender/java/middleware.md` - 公司内部中间件

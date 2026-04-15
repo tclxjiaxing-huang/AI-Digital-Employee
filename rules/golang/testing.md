@@ -832,4 +832,4 @@ jobs:
 - `rules/common/testing.md` - 通用测试规范
 - `rules/golang/coding-style.md` - Go 编码规范
 - `rules/common/ddd.md` - DDD 领域划分规范
-- `skills/golang-testing/SKILL.md` - Go 测试高级模式
+- `skills/backender/golang/testing.md` - Go 测试高级模式

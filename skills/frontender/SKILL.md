@@ -44,7 +44,7 @@ description: >-
 2. **确定技术栈名称**（如 `vue`、`react`），用于拼接路径：  
    **`skills/frontender/references/<技术栈名称>/`**  
    若该目录存在，**必须 Read** 其中与本次任务相关的文件（如项目结构、编码风格、测试约定）；若不存在，以 **`rules/<栈或语言>/`** 与项目内既有代码为准，并在交付说明中标注 **「未提供 references/<栈>，按仓库现状实现」**。
-3. **若涉及 HTTP/API**：在写请求层、类型与错误处理前，**先 Read** 项目中的契约或索引（如 `docs/api-contract.md` 或 `AGENTS.md` 指明的路径），禁止臆造路径、字段与鉴权方式。
+3. **若涉及 HTTP/API**：在写请求层、类型与错误处理前，**先 Read** 项目中的共享契约索引或详细契约（如 `docs/api-contract.md` 或 `AGENTS.md` 指明的路径）；若共享索引链接到后端模块 `interfaces.md`、OpenAPI 等详细定义，应继续读取对应详细契约，禁止臆造路径、字段与鉴权方式。
 
 ## 2. 与 `rules/`、`agents/` 的引用
 

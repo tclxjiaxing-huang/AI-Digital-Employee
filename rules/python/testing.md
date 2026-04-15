@@ -658,4 +658,4 @@ jobs:
 - `rules/common/testing.md` - 通用测试规范
 - `rules/python/coding-style.md` - Python 编码规范
 - `rules/common/ddd.md` - DDD 领域划分规范
-- `skills/python-testing/SKILL.md` - pytest 高级模式
+- `skills/backender/python/testing.md` - pytest 高级模式

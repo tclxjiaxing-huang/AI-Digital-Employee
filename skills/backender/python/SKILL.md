@@ -5,22 +5,23 @@
 ## 何时使用
 
 当你需要开发 Python 后端服务时使用此 Skill：
+
 - 创建新的 Python 微服务
 - 维护现有的 Python 系统（AI 模型服务、RAG 服务等）
 - 遵循企业 Python 规范进行开发
 
 ## 技术栈
 
-| 组件 | 版本 | 说明 |
-|------|------|------|
-| Python | 3.11+ | 主要版本 |
-| FastAPI | 0.109.x | API 框架 |
-| SQLAlchemy | 2.x | ORM |
-| Pydantic | 2.x | 数据验证 |
-| Uvicorn | 0.27.x | ASGI 服务器 |
-| redis-py | 5.x | Redis 客户端 |
-| httpx | 0.26.x | HTTP 客户端 |
-| Alembic | 1.13.x | 数据库迁移 |
+| 组件       | 版本    | 说明         |
+| ---------- | ------- | ------------ |
+| Python     | 3.11+   | 主要版本     |
+| FastAPI    | 0.109.x | API 框架     |
+| SQLAlchemy | 2.x     | ORM          |
+| Pydantic   | 2.x     | 数据验证     |
+| Uvicorn    | 0.27.x  | ASGI 服务器  |
+| redis-py   | 5.x     | Redis 客户端 |
+| httpx      | 0.26.x  | HTTP 客户端  |
+| Alembic    | 1.13.x  | 数据库迁移   |
 
 ---
 
@@ -102,7 +103,7 @@ def get_user_by_id(user_id: int) -> Optional[dict]:
 class UserService:
     async def get_user(self, user_id: int) -> User:
         ...
-    
+
     async def create_user(self, data: CreateUserRequest) -> User:
         ...
 
@@ -132,7 +133,7 @@ class CreateUserRequest(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=6, max_length=128)
     role: UserStatusEnum = UserStatusEnum.ACTIVE
-    
+
     model_config = {"str_strip_whitespace": True}
 
 # 更新请求
@@ -148,7 +149,7 @@ class UserResponse(BaseModel):
     email: str
     status: UserStatusEnum
     created_at: datetime
-    
+
     model_config = {"from_attributes": True}
 
 # 分页响应
@@ -175,7 +176,7 @@ class Base(DeclarativeBase):
 
 class User(Base):
     __tablename__ = "users"
-    
+
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     username: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     email: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
@@ -184,7 +185,7 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, onupdate=datetime.utcnow)
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)
-    
+
     __mapper_args__ = {"eager_defaults": True}
 ```
 
@@ -222,12 +223,12 @@ async def create_user(
 ) -> UserResponse:
     """创建用户"""
     service = UserService(db)
-    
+
     # 检查重复
     existing = await service.get_by_username(request.username)
     if existing:
         raise HTTPException(status_code=400, detail="用户名已存在")
-    
+
     user = await service.create(request)
     return UserResponse.model_validate(user)
 
@@ -317,7 +318,7 @@ from typing import Any, Optional
 
 class APIResponse:
     """统一响应封装"""
-    
+
     @staticmethod
     def success(
         data: Any = None,
@@ -332,7 +333,7 @@ class APIResponse:
                 "data": data,
             }
         )
-    
+
     @staticmethod
     def created(
         data: Any = None,
@@ -346,7 +347,7 @@ class APIResponse:
                 "data": data,
             }
         )
-    
+
     @staticmethod
     def error(
         code: int,
@@ -377,19 +378,19 @@ from app.schemas.user import CreateUserRequest, UpdateUserRequest
 class UserService:
     def __init__(self, db: AsyncSession):
         self.db = db
-    
+
     async def get_by_id(self, user_id: int) -> Optional[User]:
         result = await self.db.execute(
             select(User).where(User.id == user_id, User.is_deleted == False)
         )
         return result.scalar_one_or_none()
-    
+
     async def get_by_username(self, username: str) -> Optional[User]:
         result = await self.db.execute(
             select(User).where(User.username == username)
         )
         return result.scalar_one_or_none()
-    
+
     async def create(self, request: CreateUserRequest) -> User:
         user = User(
             username=request.username,
@@ -401,22 +402,22 @@ class UserService:
         await self.db.flush()
         await self.db.refresh(user)
         return user
-    
+
     async def update(self, user_id: int, request: UpdateUserRequest) -> Optional[User]:
         user = await self.get_by_id(user_id)
         if not user:
             return None
-        
+
         update_data = request.model_dump(exclude_unset=True)
         for field, value in update_data.items():
             if field == "status":
                 value = value.value if hasattr(value, "value") else value
             setattr(user, field, value)
-        
+
         await self.db.flush()
         await self.db.refresh(user)
         return user
-    
+
     async def list(
         self,
         page: int = 1,
@@ -429,17 +430,17 @@ class UserService:
             count_query = count_query.where(User.status == status)
         total_result = await self.db.execute(count_query)
         total = total_result.scalar()
-        
+
         # 分页查询
         offset = (page - 1) * page_size
         query = select(User).where(User.is_deleted == False)
         if status:
             query = query.where(User.status == status)
         query = query.order_by(User.id.desc()).offset(offset).limit(page_size)
-        
+
         result = await self.db.execute(query)
         users = list(result.scalars().all())
-        
+
         return users, total
 ```
 
@@ -533,7 +534,7 @@ import redis.asyncio as redis
 class CacheService:
     def __init__(self):
         self._client: Optional[redis.Redis] = None
-    
+
     async def connect(self) -> None:
         self._client = redis.from_url(
             "redis://127.0.0.1:6379/0",
@@ -541,17 +542,17 @@ class CacheService:
             decode_responses=True,
             max_connections=64,
         )
-    
+
     async def close(self) -> None:
         if self._client:
             await self._client.close()
-    
+
     async def get(self, key: str) -> Optional[Any]:
         value = await self._client.get(key)
         if value:
             return json.loads(value)
         return None
-    
+
     async def set(
         self,
         key: str,
@@ -561,16 +562,16 @@ class CacheService:
         if isinstance(value, (dict, list)):
             value = json.dumps(value, default=str)
         await self._client.setex(key, expire, value)
-    
+
     async def delete(self, key: str) -> None:
         await self._client.delete(key)
-    
+
     async def exists(self, key: str) -> bool:
         return await self._client.exists(key) > 0
-    
+
     async def get_user_cache(self, user_id: int) -> Optional[dict]:
         return await self.get(f"user:{user_id}")
-    
+
     async def set_user_cache(self, user_id: int, user_data: dict) -> None:
         await self.set(f"user:{user_id}", user_data, expire=3600)
 ```
@@ -585,17 +586,17 @@ from typing import Optional
 class DistributedLock:
     def __init__(self, redis_client: redis.Redis):
         self.redis = redis_client
-    
+
     @asynccontextmanager
     async def lock(self, key: str, timeout: int = 30):
         """分布式锁上下文管理器"""
         lock_key = f"lock:{key}"
         lock_value = f"{asyncio.current_task().get_name()}"
-        
+
         acquired = await self.redis.set(lock_key, lock_value, nx=True, ex=timeout)
         if not acquired:
             raise RuntimeError(f"Failed to acquire lock: {key}")
-        
+
         try:
             yield
         finally:
@@ -626,7 +627,7 @@ class LLMService:
     def __init__(self):
         self.api_key = settings.LLM_API_KEY
         self.base_url = settings.LLM_BASE_URL
-    
+
     async def chat(
         self,
         messages: list[dict],
@@ -652,7 +653,7 @@ class LLMService:
             response.raise_for_status()
             data = response.json()
             return data["choices"][0]["message"]["content"]
-    
+
     async def stream_chat(
         self,
         messages: list[dict],
@@ -691,11 +692,11 @@ from typing import Optional
 
 class RAGService:
     """检索增强生成服务"""
-    
+
     def __init__(self, llm_service: LLMService, vector_store: VectorStore):
         self.llm = llm_service
         self.vector_store = vector_store
-    
+
     async def query(
         self,
         question: str,
@@ -705,17 +706,17 @@ class RAGService:
         """RAG 查询"""
         # 1. 向量化问题
         question_embedding = await self.vector_store.embed(question)
-        
+
         # 2. 检索相关文档
         docs = await self.vector_store.search(
             embedding=question_embedding,
             top_k=top_k,
             filter_tags=filter_tags,
         )
-        
+
         # 3. 构建上下文
         context = "\n\n".join([doc.content for doc in docs])
-        
+
         # 4. 构建 prompt
         prompt = f"""基于以下上下文回答问题。如果上下文中没有相关信息，请说明无法回答。
 
@@ -724,12 +725,12 @@ class RAGService:
 
 问题: {question}
 """
-        
+
         # 5. 调用 LLM
         answer = await self.llm.chat(
             messages=[{"role": "user", "content": prompt}],
         )
-        
+
         return {
             "answer": answer,
             "sources": [{"id": doc.id, "score": doc.score} for doc in docs],
@@ -756,7 +757,7 @@ logger = logging.getLogger(__name__)
 # 使用示例
 async def create_user(request: CreateUserRequest):
     logger.info(f"创建用户: username={request.username}")
-    
+
     try:
         user = await user_service.create(request)
         logger.info(f"创建用户成功: id={user.id}")
@@ -813,15 +814,15 @@ async def test_list_users():
 
 ## 十、检查清单
 
-| 检查项 | 说明 | 状态 |
-|--------|------|------|
-| 类型提示 | 所有函数必须有类型注解 | ⬜ |
-| Pydantic | 请求/响应模型使用 Pydantic | ⬜ |
-| 异步 | IO 操作必须使用 async/await | ⬜ |
-| SQLAlchemy 2.x | 使用新式声明 mapped_column | ⬜ |
-| 错误处理 | 自定义异常 + 全局处理 | ⬜ |
-| 日志 | 结构化日志 | ⬜ |
-| pytest | 单元测试覆盖 | ⬜ |
+| 检查项         | 说明                        | 状态 |
+| -------------- | --------------------------- | ---- |
+| 类型提示       | 所有函数必须有类型注解      | ⬜   |
+| Pydantic       | 请求/响应模型使用 Pydantic  | ⬜   |
+| 异步           | IO 操作必须使用 async/await | ⬜   |
+| SQLAlchemy 2.x | 使用新式声明 mapped_column  | ⬜   |
+| 错误处理       | 自定义异常 + 全局处理       | ⬜   |
+| 日志           | 结构化日志                  | ⬜   |
+| pytest         | 单元测试覆盖                | ⬜   |
 
 ---
 
@@ -830,8 +831,8 @@ async def test_list_users():
 - `skills/backender/python/fastapi.md` - FastAPI 异步深入
 - `skills/backender/python/django/SKILL.md` - Django 模式
 - `skills/backender/python/alerting.md` - 监控告警
-- `skills/backender/api/SKILL.md` - API 设计规范
-- `skills/backender/database/SKILL.md` - 数据库设计
+- `skills/backender/python/project-structure.md` - 项目结构规范
+- `skills/backender/python/database.md` - PostgreSQL 数据库设计
 - `rules/python/coding-style.md` - Python 编码规范
 - `rules/python/testing.md` - 测试规范
 - `rules/python/security.md` - 安全规范

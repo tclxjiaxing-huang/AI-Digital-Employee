@@ -49,9 +49,9 @@ description: >-
 | 用途 | 路径 | 说明 |
 |------|------|------|
 | 需求文档目录 | `docs/PRD/` | 存放需求说明、用户故事等；可放 `README.md` 说明命名约定 |
-| 统一契约 | `docs/api-contract.md` | HTTP/API、消息、数据模型等对外契约的**单一入口或索引**；具体内容后续补充 |
-| 代码审查报告目录 | `docs/code-review-report/` | 审查记录、报告导出等 |
-| 知识库目录 | `docs/wiki/` | 业务/技术笔记、FAQ、索引等 |
+| 统一契约 | `docs/api-contract.md` | HTTP/API、消息、共享数据模型等跨端契约的**单一入口或索引**；详细定义可链接到模块 `interfaces.md`、OpenAPI、Protobuf 等 |
+| 代码审查报告位置 | `docs/PRD/<需求目录>/code-review-report.md` | 与对应 PRD 同目录生成；初始化阶段无需预建额外根目录 |
+| 知识库目录 | `docs/wikis/` | 业务/技术笔记、FAQ、索引等 |
 | 非主流程操作记录 | `docs/changelog/` | 存放**未走完整数字员工主流程**（如未产出 `docs/PRD/` 下 PRD）的变更说明与操作记录，便于追溯而不与主流程需求文档混放 |
 
 ## 工作流
@@ -137,25 +137,28 @@ src
 ```markdown
 # 统一契约（索引）
 
-> 本文件为项目对外契约的**统一入口**：HTTP/API、消息格式、共享数据模型等在此列出或链接到详细文档。
+> 本文件为项目对外契约的**共享索引入口**：HTTP/API、消息格式、共享数据模型等在此列出或链接到详细文档。
 
 ## 契约清单
 
-（待补充：或链接到 OpenAPI、Protobuf、数据库文档等。）
+（待补充：可链接到 OpenAPI、Protobuf、后端模块 `interfaces.md`、数据库文档等详细契约。）
 
 ---
 
-*接入 AI 数字员工时，接口变更请同步更新本文件或链接目标，并与 `docs/PRD/` 需求一致。*
+*接入 AI 数字员工时，跨端接口变更请同步更新本文件索引及对应的详细契约，并与 `docs/PRD/` 需求一致。*
 ```
 
-3. `docs/code-review-reports/` — 代码审查报告目录。
-4. `docs/wikis/` — 知识库目录。
-5. `docs/changelog/` — 目录；用于非主流程变更的操作记录（见上表「非主流程操作记录」）。可选在目录内创建简短 `README.md` 说明与 `docs/PRD/` 的区分及命名习惯（非必须）。
+3. `docs/wikis/` — 知识库目录。
+4. `docs/changelog/` — 目录；用于非主流程变更的操作记录（见上表「非主流程操作记录」）。可选在目录内创建简短 `README.md` 说明与 `docs/PRD/` 的区分及命名习惯（非必须）。
+
+**说明：** 代码审查报告默认与对应需求的 `PRD.md` 放在同一子目录，例如 `docs/PRD/<需求目录>/code-review-report.md`；初始化阶段**不额外创建**全局 `docs/code-review-*` 根目录。
 
 ### 3. 完成后交付说明
 
 - 列出 **新建** 的路径清单；标明 **已存在而跳过** 的路径。
 - 提醒维护者补全 `AGENTS.md` 占位与 `docs/api-contract.md` 链接。
+- 说明 `docs/api-contract.md` 是**共享契约索引**，详细契约应落在被链接的详细文档中。
+- 说明代码审查报告默认跟随各需求目录落盘，不单独创建全局根目录。
 - 说明 `docs/changelog/` 用于**不走完整 PRD 主流程**时的变更留痕（如仅前端小改）；完整需求仍以 `docs/PRD/` 为准。
 
 ## 与 `rules/` / 插件文档的引用
@@ -186,6 +189,7 @@ src
 
 - [ ] 已确认目标仓库根路径
 - [ ] `AGENTS.md`：不存在则按五节结构创建；存在则未覆盖
-- [ ] `docs/PRD/`、`docs/api-contract.md`、`docs/code-review-reports/`、`docs/wikis/`、`docs/changelog/`：已存在则跳过，缺失则创建
+- [ ] `docs/PRD/`、`docs/api-contract.md`、`docs/wikis/`、`docs/changelog/`：已存在则跳过，缺失则创建
+- [ ] 已说明代码审查报告默认放在 `docs/PRD/<需求目录>/code-review-report.md`
 - [ ] 交付物清单中标明新建与跳过项
 - [ ] 未向用户索取或写入密钥、token

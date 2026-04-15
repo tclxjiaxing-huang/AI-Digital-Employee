@@ -232,4 +232,4 @@ public RedissonClient redissonClient() {
 - TurboMQ：`skills/backender/java/middleware/turbomq.md`
 - Elasticsearch：`skills/backender/java/middleware/elasticsearch.md`
 - 监控告警：`skills/backender/java/alerting.md`
-- 编码与注释：`skills/java-coding-standards/SKILL.md`
+- 编码与注释：`skills/backender/java/coding-standards.md`

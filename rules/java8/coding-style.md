@@ -174,9 +174,9 @@ private Integer status;
 | Text Blocks           | 字符串拼接                       |
 
 
-## 参考skills/java-backend/SKILL.md
+## 参考
 
 - `rules/java17/coding-style.md` - Java 17 编码规范（对比参考）
-- `skills/java-backend/SKILL.md` - Java 完整工作流
+- `skills/backender/java/SKILL.md` - Java 完整工作流
 - `skills/backender/java/middleware.md` - 公司内部中间件
 
