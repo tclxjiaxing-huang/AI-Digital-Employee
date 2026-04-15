@@ -1,12 +1,25 @@
 # 公司内部 Java 中间件接入规范
 
-基于 wow 项目真实接入方式，涵盖公司内部组件和数据源的配置使用。
+基于现有仓库规范沉淀的 代码 风格接入总览，涵盖公司内部组件和数据源的配置使用。本文件用于统一约束与目录示例。
 
 ## 何时使用
 
 - 新增 Java 后端项目需要接入公司内部中间件
 - 配置多数据源（DAL）
 - 使用公司内部组件（DSF、MQ、Redis 等）
+
+## 二级 Skill 加载方式
+
+具体接入时，按影响面继续加载以下二级 Skill：
+
+- MySQL / MyBatis / MyBatis-Plus：`skills/backender/java/middleware/mysql.md`
+- DAL 多数据源：`skills/backender/java/middleware/dal.md`
+- Redis / Redisson：`skills/backender/java/middleware/redis.md`
+- TurboMQ：`skills/backender/java/middleware/turbomq.md`
+- Elasticsearch：`skills/backender/java/middleware/elasticsearch.md`
+
+- 如果需求只涉及某一个中间件，优先直接读对应子 Skill。
+- 如果需求横跨多个中间件或需要参考 wow 的整体目录组织，再读本文件。
 
 ---
 
@@ -24,6 +37,7 @@
 <properties>
     <pb-common.version>1.32.1-RELEASE</pb-common.version>
     <dal-new.version>3.6.6</dal-new.version>
+    <mysql.version>8.0.33</mysql.version>
     <redisson.version>3.24.3</redisson.version>
     <druid.version>1.2.16</druid.version>
     <mybatis-plus-boot-starter.version>3.5.7</mybatis-plus-boot-starter.version>
@@ -64,17 +78,24 @@
     <version>${mybatis-plus-boot-starter.version}</version>
 </dependency>
 
+<!-- MySQL Driver -->
+<dependency>
+    <groupId>mysql</groupId>
+    <artifactId>mysql-connector-java</artifactId>
+    <version>${mysql.version}</version>
+</dependency>
+
 <!-- Druid 连接池 -->
 <dependency>
     <groupId>com.alibaba</groupId>
-    <artifactId>druid</artifactId>
+    <artifactId>druid-spring-boot-starter</artifactId>
     <version>${druid.version}</version>
 </dependency>
 
 <!-- Redisson Redis 客户端（必须使用，禁止 StringRedisTemplate） -->
 <dependency>
     <groupId>org.redisson</groupId>
-    <artifactId>redisson</artifactId>
+    <artifactId>redisson-spring-boot-starter</artifactId>
     <version>${redisson.version}</version>
 </dependency>
 
@@ -91,6 +112,8 @@
     <artifactId>aws-java-sdk-s3</artifactId>
     <version>${s3.version}</version>
 </dependency>
+
+<!-- Elasticsearch 客户端按集群主版本选型，详见 elasticsearch 二级 Skill -->
 ```
 
 ### 工具依赖
@@ -155,19 +178,17 @@ app.dal.datasource.MyServiceDb_ob.dbName=MyServiceDb_ob
 app.dal.datasource.MyServiceDb_tidb.dbName=MyServiceDb_tidb
 ```
 
-### 数据源分类（wow 项目示例）
+### 数据源分类（wow 风格示例）
 
-
-| 数据源                     | 用途            | 映射表                              |
-| ----------------------- | ------------- | -------------------------------- |
-| `TECSCLittleWow`        | 主业务库          | PromptData, Script, ReportData 等 |
-| `TECSCLittleWow_ob`     | OceanBase 只读库 | 大数据量查询                           |
-| `TCWLWorkorderPub_tidb` | TiDB          | 工单公共数据                           |
-
+| 数据源 | 用途 | 映射表 |
+| --- | --- | --- |
+| `TECSCLittleWow` | 主业务库 | PromptData, Script, ReportData 等 |
+| `TECSCLittleWow_ob` | OceanBase 只读库 | 大数据量查询 |
+| `TCWLWorkorderPub_tidb` | TiDB | 工单公共数据 |
 
 ### Mapper XML 目录结构
 
-```
+```text
 src/main/resources/
 ├── mapper/
 │   ├── main/                    # 主库 Mapper
@@ -184,14 +205,14 @@ src/main/resources/
 
 ## 三、Redis 配置（Redisson）
 
-### 配置文件
+### Redis 配置文件
 
 ```properties
 # Redisson 应用名称
 app.redisson.name=${spring.application.name}
 ```
 
-### 配置类
+### Redis 配置类
 
 ```java
 @Configuration
@@ -242,7 +263,7 @@ public class UserCacheService {
 
 ## 四、消息队列配置（TurboMQ）
 
-### 配置文件
+### TurboMQ 配置文件
 
 ```properties
 # MQ 服务器地址
@@ -347,7 +368,7 @@ public class DsfServiceClient {
 
 ## 六、S3 文件存储配置
 
-### 配置类
+### S3 配置类
 
 ```java
 @Configuration
@@ -457,15 +478,20 @@ mq.server=mqnameserver.17usoft.com:9876;mqnameserverbak.17usoft.com:9876
 
 ## 九、检查清单
 
+| 检查项 | 说明 | 状态 |
+| --- | --- | --- |
+| DAL 多数据源 | 配置主库/备库/只读库 | ⬜ |
+| Redisson | 使用 RedissonClient（非 StringRedisTemplate） | ⬜ |
+| MyBatis-Plus | Mapper XML 按数据源分类放置 | ⬜ |
+| TurboMQ | 消费组配置正确 | ⬜ |
+| DSF | 服务注册和调用配置 | ⬜ |
+| S3 | 文件上传下载 | ⬜ |
+| 统一配置中心 | 敏感配置从配置中心获取 | ⬜ |
 
-| 检查项          | 说明                                       | 状态  |
-| ------------ | ---------------------------------------- | --- |
-| DAL 多数据源     | 配置主库/备库/只读库                              | ⬜   |
-| Redisson     | 使用 RedissonClient（非 StringRedisTemplate） | ⬜   |
-| MyBatis-Plus | Mapper XML 按数据源分类放置                      | ⬜   |
-| TurboMQ      | 消费组配置正确                                  | ⬜   |
-| DSF          | 服务注册和调用配置                                | ⬜   |
-| S3           | 文件上传下载                                   | ⬜   |
-| 统一配置中心       | 敏感配置从配置中心获取                              | ⬜   |
+## 十、相关二级 Skill
 
-
+- `skills/backender/java/middleware/mysql.md`
+- `skills/backender/java/middleware/dal.md`
+- `skills/backender/java/middleware/redis.md`
+- `skills/backender/java/middleware/turbomq.md`
+- `skills/backender/java/middleware/elasticsearch.md`

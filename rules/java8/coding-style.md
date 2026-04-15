@@ -139,7 +139,7 @@ public enum ErrorCode {
 
 ## MyBatis-Plus 规范
 
-**禁止使用 Spring Data JPA，必须使用 MyBatis-Plus：**
+**禁止使用 Spring Data JPA，必须使用 MyBatis 或 MyBatis-Plus：**
 
 ```java
 // 实体必须继承 BaseDO

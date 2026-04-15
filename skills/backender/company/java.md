@@ -9,16 +9,20 @@
 ### 核心框架
 
 | 组件 | 版本 | 说明 |
-|------|------|------|
+| --- | --- | --- |
 | Spring Boot | 3.2.x | 核心框架 |
 | MyBatis-Plus | 3.5.7 | ORM 框架 |
 | MySQL Driver | 8.0.x | MySQL 连接 |
 | Druid | 1.2.16 | 数据库连接池 |
+| Redisson | 3.24.3 | Redis 客户端 |
+| DAL | 3.6.6 | 多数据源访问层 |
+| TurboMQ | 4.2.5 | 消息队列 |
+| Elasticsearch Client | 与集群主版本对齐 | 搜索链路按项目实际版本选型 |
 
 ### 工具库
 
 | 库 | 版本 | 说明 |
-|-----|------|------|
+| --- | --- | --- |
 | Lombok | 1.18.x | 简化代码 |
 | Jackson | 2.16.x | JSON 处理 |
 | MapStruct | 1.5.x | 对象映射 |
@@ -26,7 +30,7 @@
 
 ## 二、项目结构
 
-```
+```text
 src/
 ├── main/java/com/company/project/
 │   ├── Application.java
@@ -219,3 +223,13 @@ public RedissonClient redissonClient() {
     return Redisson.create(config);
 }
 ```
+
+## 八、补充加载
+
+- 持久化 / MySQL：`skills/backender/java/middleware/mysql.md`
+- DAL：`skills/backender/java/middleware/dal.md`
+- Redis：`skills/backender/java/middleware/redis.md`
+- TurboMQ：`skills/backender/java/middleware/turbomq.md`
+- Elasticsearch：`skills/backender/java/middleware/elasticsearch.md`
+- 监控告警：`skills/backender/java/alerting.md`
+- 编码与注释：`skills/java-coding-standards/SKILL.md`
