@@ -1,10 +1,11 @@
-# Java MySQL 与 MyBatis-Plus 接入规范
+# Java MySQL 兼容数据库与 MyBatis-Plus 接入规范
 
-适用于 Java 后端服务接入 MySQL、MyBatis、MyBatis-Plus 与 Druid 连接池。
+适用于 Java 后端服务接入 **MySQL 及其兼容数据库**，并使用 MyBatis、MyBatis-Plus 与 Druid 连接池完成单库或轻量接入。
 
 ## 何时使用
 
 - 新建 Java 后端服务需要落 MySQL 持久化
+- 服务直接使用 MySQL 协议兼容库（如 OceanBase）做单库接入
 - 存量服务需要统一 MyBatis / MyBatis-Plus 配置
 - 需要明确 Mapper、XML、DO、Repository 的职责边界
 
@@ -16,6 +17,14 @@
 | ORM | MyBatis-Plus 3.5.7 | 简单 CRUD 走 BaseMapper |
 | SQL 扩展 | MyBatis XML | 复杂查询、批量查询、跨表 SQL |
 | 连接池 | Druid 1.2.16 | 公司 Java 栈统一连接池 |
+
+## 兼容数据库说明
+
+| 数据库 | 默认定位 | 使用方式 |
+| ------ | -------- | -------- |
+| MySQL | 主交易库 | 单库直连或通过 DAL |
+| OceanBase | MySQL 协议兼容只读库 | 可按 MySQL 驱动接入，但默认只读 |
+| TiDB | 分析 / 大宽表库 | 更推荐通过 DAL 管理，不建议把交易写路径直接落到 TiDB |
 
 ## 依赖示例
 
@@ -72,6 +81,17 @@ mybatis-plus:
       logic-delete-value: 0
       logic-not-delete-value: 1
 ```
+
+## 连接参数基线
+
+- JDBC URL 必须显式声明时区、字符集、SSL 策略与批量写入参数。
+- 交易型 MySQL / OceanBase 连接至少要声明：
+  - `connectTimeout`
+  - `socketTimeout`
+  - `rewriteBatchedStatements=true`
+  - `allowPublicKeyRetrieval=true`（按环境需要）
+- OceanBase 走 MySQL 协议兼容场景时，仍按只读链路评估超时和回退，不把它等同于主库。
+- TiDB 如果直连，必须单独配置连接池与超时，禁止和交易主库共用同一 datasource 语义。
 
 ## MyBatis-Plus 配置约束
 
@@ -131,12 +151,15 @@ src/main/resources/
 - 跨多个数据源不要默认使用分布式事务，优先 Outbox、事件驱动或补偿。
 - 批量写入开启 `rewriteBatchedStatements=true`。
 - 大分页、导出、报表查询优先走只读库或异步任务，不压主库。
+- OceanBase 默认用于只读或大查询流量，不承担关键写事务。
+- TiDB 适合报表、宽表、分析类查询，不要在交易热路径中混用复杂事务。
 
 ## 检查清单
 
 | 检查项 | 要求 | 状态 |
 | ---- | ---- | ---- |
 | MySQL Driver | 已声明并与环境兼容 | ⬜ |
+| 兼容库策略 | MySQL / OceanBase / TiDB 职责已明确 | ⬜ |
 | Druid | 连接池参数已配置 | ⬜ |
 | MyBatis-Plus | 分页与逻辑删除配置完成 | ⬜ |
 | Mapper XML | 已按目录分类放置 | ⬜ |

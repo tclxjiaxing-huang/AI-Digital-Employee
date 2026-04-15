@@ -832,7 +832,8 @@ async def test_list_users():
 - `skills/backender/python/django/SKILL.md` - Django 模式
 - `skills/backender/python/alerting.md` - 监控告警
 - `skills/backender/python/project-structure.md` - 项目结构规范
-- `skills/backender/python/database.md` - PostgreSQL 数据库设计
+- `skills/backender/database-postgres.md` - PostgreSQL 共享规范
+- `skills/backender/python/database.md` - Python PostgreSQL 接入与迁移
 - `rules/python/coding-style.md` - Python 编码规范
 - `rules/python/testing.md` - 测试规范
 - `rules/python/security.md` - 安全规范

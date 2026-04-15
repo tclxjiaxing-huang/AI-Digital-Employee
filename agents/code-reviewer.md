@@ -12,15 +12,18 @@
 
 1. 先看变更范围，再审查实现细节。
 2. 优先加载以下规则：
-	- `rules/common/code-review.md`
-	- `rules/common/security.md`
-	- `rules/common/coding-style.md`
-	- `rules/common/api.md`
+
+   - `rules/common/code-review.md`
+   - `rules/common/security.md`
+   - `rules/common/coding-style.md`
+   - `rules/common/api.md`
+
 3. 涉及后端时额外检查：
-	- `rules/common/database.md`
-	- `rules/common/testing.md`
-	- `rules/backend/*`
-	- 语言专属规则目录
+
+   - `rules/common/database.md`
+   - `rules/common/testing.md`
+   - `rules/backend/*`
+   - 语言专属规则目录
 
 ## 审查顺序
 
@@ -34,6 +37,14 @@
 - Findings 优先，按严重级别排序
 - 每条问题都要指出风险、位置和原因
 - 如果没有发现问题，明确说明未发现 findings，并说明残余风险或测试空白
+- 若处于数字员工主流程且存在 PRD 目录，审查报告默认写入与 `PRD.md` 同级的 `code-review-report.md`
+- 若经过修复复审，继续更新同一份 `code-review-report.md`，追加修复日志、复审结论与剩余风险
+
+## 交付要求
+
+- 先读取关联的 `PRD.md`、实现日志（如 `backend-log.md` / `frontend-log.md`）与实际代码变更，再输出审查结论
+- 在数字员工流程中，报告路径默认与 `PRD.md` 同目录，文件名为 `code-review-report.md`
+- 报告至少包含：Findings、验证范围、未覆盖风险、是否建议放行
 
 ## 禁止事项
 

@@ -19,6 +19,7 @@
 skills/backender/
 ├── SKILL.md                     # 统一入口：技术栈检测 + 路由 + 语言无关习惯
 ├── INDEX.md                     # 本文件：可选导航
+├── database-postgres.md         # PostgreSQL 共享规范（Python / Go）
 ├── java/                        # Java 后端完整工作流
 │   ├── SKILL.md                 # Java 版本路由入口
 │   ├── java8/                   # Java 8 / 11 工作流
@@ -27,7 +28,7 @@ skills/backender/
 │   │   ├── SKILL.md             # Java 17 后端工作流（Spring Boot 3.x）
 │   │   └── coding-standards.md  # Java 17+ 编码规范补充
 │   ├── project-structure.md     # Java 项目结构规范（共享）
-│   ├── database.md              # MySQL 数据库设计（共享）
+│   ├── database.md              # Java 关系型数据库设计（MySQL / OceanBase / TiDB）
 │   ├── alerting.md              # Java 监控告警（共享）
 │   ├── middleware.md             # 中间件使用（共享）
 │   ├── middleware/               # 中间件详细文档（共享）
@@ -45,7 +46,7 @@ skills/backender/
 │   ├── patterns.md              # Python 开发模式
 │   ├── testing.md               # Python 测试模式
 │   ├── project-structure.md     # Python 项目结构规范
-│   ├── database.md              # PostgreSQL 数据库设计
+│   ├── database.md              # Python PostgreSQL 接入与迁移
 │   ├── alerting.md              # Python 监控告警
 │   ├── fastapi.md               # FastAPI 专项
 │   └── django/                  # Django 专项
@@ -54,7 +55,7 @@ skills/backender/
     ├── patterns.md              # Go 开发模式
     ├── testing.md               # Go 测试模式
     ├── project-structure.md     # Go 项目结构规范
-    ├── database.md              # PostgreSQL 数据库设计
+    ├── database.md              # Go PostgreSQL 接入与迁移
     ├── alerting.md              # Go 监控告警
     ├── grpc.md                  # gRPC 专项
     └── gin/                     # Gin 专项
@@ -65,6 +66,7 @@ skills/backender/
 | 路径 | 定位 | 说明 |
 | ---- | ---- | ---- |
 | `skills/backender/SKILL.md` | 统一入口 | 技术栈检测 + 语言无关统一行为约束 + 路由 |
+| `skills/backender/database-postgres.md` | PostgreSQL 共享 | Python / Go 共享 PostgreSQL 规范 |
 | `skills/backender/java/SKILL.md` | Java 版本路由 | 检测版本后路由到 `java/java8/` 或 `java/java17/` |
 | `skills/backender/java/java8/SKILL.md` | Java 8 入口 | Java 8 / Spring Boot 2.4.x 工作流 |
 | `skills/backender/java/java17/SKILL.md` | Java 17 入口 | Java 17+ / Spring Boot 3.x 工作流 |
@@ -73,7 +75,7 @@ skills/backender/
 
 ## 语言子目录内容
 
-### Java
+### Java 加载顺序
 
 | 文件 | 说明 |
 | ---- | ---- |
@@ -82,13 +84,13 @@ skills/backender/
 | `java/java17/SKILL.md` | Java 17 后端工作流（Spring Boot 3.x） |
 | `java/java17/coding-standards.md` | Java 17+ 编码规范补充 |
 | `java/project-structure.md` | Java 项目目录结构 + DDD 模块化 |
-| `java/database.md` | MySQL 数据库设计（命名、表结构、索引、迁移） |
+| `java/database.md` | Java 关系型数据库设计（MySQL / OceanBase / TiDB） |
 | `java/alerting.md` | Java 监控告警 |
 | `java/middleware.md` | 中间件总览（DAL / DSF / TurboMQ / Redisson / ES） |
 | `java/middleware/*.md` | 各中间件详细接入（dal, mysql, redis, turbomq, elasticsearch） |
 | `java/springboot/` | Spring Boot 安全、TDD 专项；在 `java/SKILL.md` 之后按需加载 |
 
-### Python
+### Python 加载顺序
 
 | 文件 | 说明 |
 | ---- | ---- |
@@ -96,12 +98,12 @@ skills/backender/
 | `python/patterns.md` | Python 开发模式与最佳实践 |
 | `python/testing.md` | pytest + TDD 测试策略 |
 | `python/project-structure.md` | Python 项目目录结构 + DDD 模块化 |
-| `python/database.md` | PostgreSQL 数据库模式与优化 |
+| `python/database.md` | Python PostgreSQL 接入、连接池与 Alembic 迁移 |
 | `python/alerting.md` | Python 监控告警 |
 | `python/fastapi.md` | FastAPI 专项；在 `python/SKILL.md` 之后按需加载 |
 | `python/django/` | Django 专项；在 `python/SKILL.md` 之后按需加载 |
 
-### Go
+### Go 加载顺序
 
 | 文件 | 说明 |
 | ---- | ---- |
@@ -109,7 +111,7 @@ skills/backender/
 | `golang/patterns.md` | Go 开发模式与最佳实践 |
 | `golang/testing.md` | Go 测试模式（表格驱动、TDD） |
 | `golang/project-structure.md` | Go 项目目录结构 + DDD 模块化 |
-| `golang/database.md` | PostgreSQL 数据库模式与优化 |
+| `golang/database.md` | Go PostgreSQL 接入、连接池与 SQL 迁移 |
 | `golang/alerting.md` | Go 监控告警 |
 | `golang/grpc.md` | gRPC 专项；在 `golang/SKILL.md` 之后按需加载 |
 | `golang/gin/` | Gin 专项；在 `golang/SKILL.md` 之后按需加载 |
@@ -137,6 +139,7 @@ rules/common/*
 → skills/backender/SKILL.md（技术栈检测 + 语言无关习惯）
 → rules/python/*
 → skills/backender/python/SKILL.md
+→ skills/backender/database-postgres.md
 → skills/backender/python/*（按需）
 ```
 
@@ -148,6 +151,7 @@ rules/common/*
 → skills/backender/SKILL.md（技术栈检测 + 语言无关习惯）
 → rules/golang/*
 → skills/backender/golang/SKILL.md
+→ skills/backender/database-postgres.md
 → skills/backender/golang/*（按需）
 ```
 

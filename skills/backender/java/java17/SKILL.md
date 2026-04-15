@@ -553,7 +553,7 @@ public record Failure<T>(ErrorCode code, String message) implements ApiResult<T>
 ## 规范参考
 
 - `skills/backender/java/project-structure.md` — 项目结构（共享）
-- `skills/backender/java/database.md` — 数据库设计（共享）
+- `skills/backender/java/database.md` — Java 关系型数据库设计（共享）
 - `skills/backender/java/middleware.md` — 公司内部中间件接入（共享）
 - `skills/backender/java/middleware/*.md` — 各中间件详细接入
 - `skills/backender/java/springboot/SKILL.md` — Spring Boot 进阶（共享）

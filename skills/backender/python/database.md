@@ -1,120 +1,195 @@
-# PostgreSQL Patterns
+# Python PostgreSQL 接入与迁移规范
 
-PostgreSQL 数据库模式，用于查询优化、模式设计、索引和安全。
+适用于 Python 后端服务通过 SQLAlchemy 2.x、asyncpg 与 Alembic 接入 PostgreSQL。
 
 ## 何时使用
 
-- 编写 SQL 查询或迁移
-- 设计数据库模式
-- 排查慢查询
-- 实现行级安全（RLS）
-- 设置连接池
+- Python 服务使用 PostgreSQL 作为主库
+- 需要配置 SQLAlchemy 同步/异步引擎
+- 需要规范 Session 生命周期、事务边界与 Alembic 迁移
 
-## 索引速查表
+## 读取顺序
 
-| 查询模式 | 索引类型 | 示例 |
-|----------|----------|------|
-| `WHERE col = value` | B-tree (默认) | `CREATE INDEX idx ON t (col)` |
-| `WHERE col > value` | B-tree | `CREATE INDEX idx ON t (col)` |
-| `WHERE a = x AND b > y` | 复合索引 | `CREATE INDEX idx ON t (a, b)` |
-| `WHERE jsonb @> '{}'` | GIN | `CREATE INDEX idx ON t USING gin (col)` |
-| 时间序列 | BRIN | `CREATE INDEX idx ON t USING brin (col)` |
+1. `rules/common/database.md`
+2. `skills/backender/database-postgres.md`
+3. 本文件
 
-## 数据类型速查
+## 核心选型
 
-| 使用场景 | 正确类型 | 避免 |
-|----------|----------|------|
-| ID | `bigint` | `int`, random UUID |
-| 字符串 | `text` | `varchar(255)` |
-| 时间戳 | `timestamptz` | `timestamp` |
-| 金额 | `numeric(10,2)` | `float` |
-| 布尔标志 | `boolean` | `varchar`, `int` |
+| 组件 | 推荐 | 说明 |
+| ---- | ---- | ---- |
+| 驱动 | `asyncpg` | FastAPI / asyncio 场景优先 |
+| ORM | SQLAlchemy 2.x | 同步/异步统一 ORM |
+| 迁移 | Alembic 1.13.x | Python 项目默认迁移工具 |
+| 连接池 | SQLAlchemy 内置池 | 显式声明容量、回收与健康检查 |
 
-## 常见模式
+## 一、Engine 与连接池配置
 
-### 复合索引顺序
+### 同步引擎
 
-```sql
--- 等值列在前，范围列在后
-CREATE INDEX idx ON orders (status, created_at);
--- 适用于: WHERE status = 'pending' AND created_at > '2024-01-01'
+```python
+from sqlalchemy import create_engine
+
+engine = create_engine(
+    "postgresql+psycopg://user:pass@localhost:5432/app",
+    pool_size=10,
+    max_overflow=20,
+    pool_pre_ping=True,
+    pool_recycle=3600,
+    pool_timeout=30,
+)
 ```
 
-### 覆盖索引
+### 异步引擎
 
-```sql
-CREATE INDEX idx ON users (email) INCLUDE (name, created_at);
--- 避免 SELECT email, name, created_at 时的表查找
+```python
+from sqlalchemy.ext.asyncio import create_async_engine
+
+async_engine = create_async_engine(
+    "postgresql+asyncpg://user:pass@localhost:5432/app",
+    pool_size=10,
+    max_overflow=20,
+    pool_pre_ping=True,
+    pool_recycle=3600,
+    pool_timeout=30,
+    connect_args={
+        "server_settings": {
+            "application_name": "my-service",
+            "statement_timeout": "30000",
+        }
+    },
+)
 ```
 
-### 部分索引
+### 连接池要求
 
-```sql
-CREATE INDEX idx ON users (email) WHERE deleted_at IS NULL;
--- 更小的索引，只包含活跃用户
+- Web 服务、任务服务、批处理服务不要共用一套池参数。
+- `pool_pre_ping=True` 必须开启，避免空闲连接失效后首个请求报错。
+- `statement_timeout`、`pool_timeout`、`pool_recycle` 必须显式配置。
+- 只读查询链路与写链路分离时，应使用独立 engine / sessionmaker。
+
+## 二、Session 生命周期
+
+```python
+from sqlalchemy.ext.asyncio import async_sessionmaker
+
+AsyncSessionLocal = async_sessionmaker(
+    async_engine,
+    expire_on_commit=False,
+    autoflush=False,
+)
+
+async def get_db_session():
+    async with AsyncSessionLocal() as session:
+        yield session
 ```
 
-### UPSERT
+- 一个请求使用一个 session。
+- Repository 不负责 commit，事务边界放在 Application / Service 层。
+- 禁止把 session 挂成全局单例。
 
-```sql
-INSERT INTO settings (user_id, key, value)
-VALUES (123, 'theme', 'dark')
-ON CONFLICT (user_id, key)
-DO UPDATE SET value = EXCLUDED.value;
+## 三、事务边界
+
+```python
+from sqlalchemy.ext.asyncio import AsyncSession
+
+class UserService:
+    def __init__(self, session: AsyncSession, repo: UserRepository):
+        self.session = session
+        self.repo = repo
+
+    async def create_user(self, request: CreateUserRequest) -> User:
+        async with self.session.begin():
+            user = await self.repo.create(request)
+            return user
 ```
 
-### 游标分页
+- Repository 负责查询与持久化，不负责定义业务事务。
+- 跨 PostgreSQL 与 Redis / MQ / 外部 API 的链路不要包进一个大事务。
+- 需要最终一致时，使用事件、Outbox 或补偿。
 
-```sql
-SELECT * FROM products WHERE id > $last_id ORDER BY id LIMIT 20;
--- O(1) vs OFFSET 的 O(n)
+## 四、Alembic 迁移
+
+### 目录结构
+
+```text
+alembic/
+├── env.py
+├── script.py.mako
+└── versions/
 ```
 
-### 队列处理
+### 常用命令
 
-```sql
-UPDATE jobs SET status = 'processing'
-WHERE id = (
-  SELECT id FROM jobs WHERE status = 'pending'
-  ORDER BY created_at LIMIT 1
-  FOR UPDATE SKIP LOCKED
-) RETURNING *;
+```bash
+alembic revision -m "create user table"
+alembic revision --autogenerate -m "add user status"
+alembic upgrade head
+alembic downgrade -1
+alembic current
 ```
 
-## 反模式检测
+### 迁移脚本示例
 
-```sql
--- 查找未索引的外键
-SELECT conrelid::regclass, a.attname
-FROM pg_constraint c
-JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY(c.conkey)
-WHERE c.contype = 'f'
-  AND NOT EXISTS (
-    SELECT 1 FROM pg_index i
-    WHERE i.indrelid = c.conrelid AND a.attnum = ANY(i.indkey)
-  );
+```python
+from alembic import op
+import sqlalchemy as sa
 
--- 查找慢查询
-SELECT query, mean_exec_time, calls
-FROM pg_stat_statements
-WHERE mean_exec_time > 100
-ORDER BY mean_exec_time DESC;
+revision = "20260415_001"
+down_revision = "20260414_001"
+branch_labels = None
+depends_on = None
+
+
+def upgrade() -> None:
+    op.create_table(
+        "user",
+        sa.Column("id", sa.BigInteger(), primary_key=True),
+        sa.Column("username", sa.Text(), nullable=False),
+        sa.Column("status", sa.SmallInteger(), nullable=False, server_default="1"),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")),
+    )
+    op.create_index("idx_user_status_created_at", "user", ["status", "created_at"])
+
+
+def downgrade() -> None:
+    op.drop_index("idx_user_status_created_at", table_name="user")
+    op.drop_table("user")
 ```
 
-## 配置模板
+### Alembic 约束
 
-```sql
--- 连接限制
-ALTER SYSTEM SET max_connections = 100;
-ALTER SYSTEM SET work_mem = '8MB';
+- `--autogenerate` 结果必须人工审查，禁止直接提交。
+- 大表索引、数据回填、锁风险必须额外写执行说明。
+- 每个 revision 都要能映射到业务变更与回滚路径。
 
--- 超时
-ALTER SYSTEM SET idle_in_transaction_session_timeout = '30s';
-ALTER SYSTEM SET statement_timeout = '30s';
+## 五、查询与性能
 
--- 监控
-CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
+- 查询模式、索引、分页策略按 `skills/backender/database-postgres.md` 执行。
+- 大分页接口优先 Keyset，不要让 API 默认 OFFSET 深翻页。
+- JSONB、数组、全文检索字段必须先确认查询模式，再决定是否走 GIN。
 
--- 安全默认
-REVOKE ALL ON SCHEMA public FROM public;
-```
+## 六、监控与告警
+
+- SQLAlchemy 连接池使用率
+- 请求内数据库耗时
+- 慢查询数量
+- 锁等待 / 死锁
+- Alembic 迁移失败次数
+
+## 七、检查清单
+
+| 检查项 | 要求 | 状态 |
+| ---- | ---- | ---- |
+| Engine | 同步/异步引擎参数明确 | ⬜ |
+| Pool | `pool_pre_ping`、容量、回收、超时已配置 | ⬜ |
+| Session | 每请求一个 session，Service 定义事务边界 | ⬜ |
+| Alembic | revision、upgrade、downgrade 流程明确 | ⬜ |
+| PostgreSQL | 已先读取共享 PostgreSQL 规范 | ⬜ |
+
+## 八、参考
+
+- `rules/common/database.md` - 通用数据库治理原则
+- `skills/backender/database-postgres.md` - PostgreSQL 共享规范
+- `skills/backender/python/SKILL.md` - Python 后端工作流
+- `skills/backender/python/fastapi.md` - FastAPI 专项

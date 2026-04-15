@@ -41,7 +41,7 @@ description: >-
 2. **识别语言与影响范围**：明确是 Java、Python 还是 Go，并识别影响的是 API、服务、数据库、异步任务还是外部集成。
 3. **若涉及前后端联调或对外契约**：先读取共享契约索引（如 `docs/api-contract.md`）及其链接到的详细契约；若受影响模块已有 `index.md` 与 `interfaces.md`，必须继续读取这些模块文档。
 4. **按优先级加载规则**：`rules/common/*` → `rules/backend/*` → 对应语言规则目录。
-5. **技术栈检测与路由**（见下文「技术栈检测算法」）：识别语言后，读取 `skills/backender/<language>/SKILL.md` 及该子目录下的补充材料（`project-structure.md`、`database.md`、`patterns.md`、`testing.md` 等）。
+5. **技术栈检测与路由**（见下文「技术栈检测算法」）：识别语言后，读取 `skills/backender/<language>/SKILL.md`。对 Python / Go 涉及 PostgreSQL 时，还要继续读取 `skills/backender/database-postgres.md` 与各自 `database.md`；对 Java 则继续读取 `java/database.md` 与相关 middleware 文档。
 
 ## 2. 与 `rules/`、`agents/`、`skills/` 的引用
 
@@ -50,6 +50,7 @@ description: >-
 | `rules/common/`                                 | API 契约、安全、测试、数据库、DDD、开发流程等跨语言要求 |
 | `rules/backend/`                                | 后端文档、git、hooks 等公共约定                         |
 | `rules/java/`、`rules/python/`、`rules/golang/` | 语言专属硬性约束                                        |
+| `skills/backender/database-postgres.md`         | Python / Go 共享 PostgreSQL 规范                        |
 | `skills/backender/java/SKILL.md`                | Java 后端工作流与补充材料                               |
 | `skills/backender/python/SKILL.md`              | Python 后端工作流与补充材料                             |
 | `skills/backender/golang/SKILL.md`              | Go 后端工作流与补充材料                                 |
@@ -98,7 +99,7 @@ description: >-
    - 包含 `Go` / `Golang` / `Gin` / `gRPC` / `go.mod` → **golang**
 3. **多语言项目**：按本次任务影响范围选择主语言；若同时涉及多语言，逐一处理并分别路由。
 4. **无法检测**：向用户询问确认语言后继续。
-5. **路由**：读取 `skills/backender/<language>/SKILL.md`。对 Java，先读 `skills/backender/java/SKILL.md`（版本路由入口），再按版本读取 `java/java8/SKILL.md` 或 `java/java17/SKILL.md`；并按需加载该子目录下的共享补充材料（`project-structure.md`、`database.md`、`patterns.md`、`testing.md`、`coding-standards.md` 等）。
+5. **路由**：读取 `skills/backender/<language>/SKILL.md`。对 Java，先读 `skills/backender/java/SKILL.md`（版本路由入口），再按版本读取 `java/java8/SKILL.md` 或 `java/java17/SKILL.md`，并按需加载 `java/database.md`、`java/middleware/*.md`；对 Python / Go，读取语言 SKILL 后，若涉及 PostgreSQL，再继续读 `skills/backender/database-postgres.md` 与各自 `database.md`。
 6. **Java 额外步骤**：执行 `rules/java/java.md` 版本检测，根据结果加载 `rules/java8/` 或 `rules/java17/`。
 
 ### 技术栈矩阵
@@ -108,7 +109,7 @@ description: >-
 | **主要版本** | 由 `rules/java/java.md` 判定 | Python 3.11+   | Go 1.21+    |
 | **Web 框架** | Spring Boot 2.4.x / 3.x      | FastAPI        | Gin         |
 | **ORM**      | MyBatis-Plus                 | SQLAlchemy 2.x | GORM / sqlx |
-| **数据库**   | MySQL / OceanBase            | PostgreSQL     | PostgreSQL  |
+| **数据库**   | MySQL / OceanBase / TiDB     | PostgreSQL     | PostgreSQL  |
 
 ### 语言子目录内容
 

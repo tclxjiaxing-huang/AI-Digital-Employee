@@ -31,6 +31,14 @@ app.dal.datasource.MyServiceDb_ob.dbName=MyServiceDb_ob
 app.dal.datasource.MyServiceDb_tidb.dbName=MyServiceDb_tidb
 ```
 
+## 数据源职责矩阵
+
+| 数据源 | 默认角色 | 说明 |
+| ------ | -------- | ---- |
+| `MyServiceDb` | 主库 | 交易写入、强一致读取 |
+| `MyServiceDb_ob` | 只读兼容库 | OceanBase 大查询、导出、报表 |
+| `MyServiceDb_tidb` | 分析 / 宽表库 | 工单、统计、宽表查询 |
+
 ## wow 风格目录约束
 
 ```text
@@ -56,6 +64,13 @@ src/main/resources/mapper/
 - 跨数据源事务：默认不使用全局事务，优先事件、补偿、Outbox。
 - 读写分离：写主库，读只读库；对强一致读场景，显式回主库。
 
+## 连接与超时治理
+
+- DAL 只负责数据源编排，不替代各库的容量与超时治理。
+- 每个数据源都要明确：连接超时、SQL 超时、只读语义、回退策略。
+- OceanBase 与 TiDB 的查询超时应独立于主库设置，避免报表链路拖垮交易链路。
+- 只读库 / 分析库故障时，是否回主库必须由接口级别显式声明，禁止隐式兜底。
+
 ## 常见场景
 
 ### 主库 + 只读库
@@ -72,6 +87,7 @@ src/main/resources/mapper/
 
 - `index.md` 写明每个模块依赖了哪些数据源。
 - `interfaces.md` 写清跨库查询的一致性预期、回退策略和超时要求。
+- 对 OceanBase / TiDB 查询，还要写明是否允许降级回 MySQL 主库。
 
 ## 检查清单
 

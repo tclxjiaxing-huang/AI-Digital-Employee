@@ -740,7 +740,8 @@ go test -race ./...
 - `skills/backender/golang/grpc.md` - gRPC 开发
 - `skills/backender/golang/alerting.md` - 监控告警
 - `skills/backender/golang/project-structure.md` - 项目结构规范
-- `skills/backender/golang/database.md` - PostgreSQL 数据库设计
+- `skills/backender/database-postgres.md` - PostgreSQL 共享规范
+- `skills/backender/golang/database.md` - Go PostgreSQL 接入与迁移
 - `rules/golang/coding-style.md` - Go 编码规范
 - `rules/golang/testing.md` - 测试规范
 - `rules/golang/security.md` - 安全规范

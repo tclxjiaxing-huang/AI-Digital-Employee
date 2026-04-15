@@ -1,439 +1,198 @@
 # 数据库设计规范
 
-> 本文件定义后端项目数据库设计标准，适用于 Java / Python / Go 项目。
+> 本文件只定义 **跨语言、跨数据库** 都成立的数据库设计与治理原则。数据库方言、驱动、ORM、连接池与迁移工具细节，必须下沉到对应语言或数据库族文档。
 
-## 一、表命名规范
+## 一、适用范围与分层原则
 
-### 1.1 命名原则
+- 适用于 Java / Python / Go 后端项目的数据库设计、事务边界、迁移治理与可观测性约束。
+- 本文件回答的是“**必须遵守什么原则**”，不负责充当 MySQL、PostgreSQL 或 ORM 的操作手册。
+- 具体实现细节按以下层次继续读取：
+  - Java 关系型数据库：`skills/backender/java/database.md`
+  - PostgreSQL 共享规范：`skills/backender/database-postgres.md`
+  - Python PostgreSQL 接入：`skills/backender/python/database.md`
+  - Go PostgreSQL 接入：`skills/backender/golang/database.md`
 
-| 规则 | 说明 | 示例 |
-| ---- | ---- | ---- |
-| 全小写 | 所有字符小写 | `task`, `user_project` |
-| 下划线分隔 | 使用下划线分隔单词 | `created_at`, `project_id` |
-| 单数名词 | 使用单数形式 | `task` 而非 `tasks` |
-| 领域前缀 | 可选添加领域前缀 | `prj_task`, `usr_user` |
+## 二、建模通用规范
 
-### 1.2 命名示例
+### 2.1 命名
 
-```text
-✅ 正确
-├── task                         # 任务表
-├── project                      # 项目表
-├── task_assignment              # 任务分配表（多对多关系）
-├── user_profile                 # 用户配置表
-└── audit_log                   # 审计日志表
+- 表名、字段名统一使用小写加下划线。
+- 主键字段统一命名为 `id`。
+- 时间字段统一命名为 `created_at`、`updated_at`。
+- 软删除字段统一使用 `deleted_at` 或项目现有等价字段，不混用多套语义。
+- 版本控制字段统一使用 `version`，只在确有乐观锁需求时开启。
 
-❌ 错误
-├── Tasks                       # 大写
-├── taskList                    # 驼峰
-├── tbl_task                    # 前缀
-└── task_assignment_assignees   # 重复后缀
-```
+### 2.2 主键与关系
 
-## 二、字段设计规范
+- 优先使用雪花 ID、UUID 或项目既有统一 ID 方案。
+- 禁止把业务含义直接编码进主键。
+- 默认 **不使用数据库外键约束**；关系完整性由应用层、仓储层和迁移脚本共同保障。
+- 禁止依赖级联删除完成业务删除流程；删除策略必须在应用层显式定义。
 
-### 2.1 主键设计
+### 2.3 审计字段
 
-```sql
--- 方案 A：自增主键（传统）
-CREATE TABLE task (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    ...
-);
+业务主表默认应包含以下审计信息：
 
--- 方案 B：UUID/GUID（分布式）
-CREATE TABLE task (
-    id VARCHAR(36) PRIMARY KEY DEFAULT (UUID()),
-    ...
-);
+- `created_at`
+- `created_by`
+- `updated_at`
+- `updated_by`
+- `deleted_at` / 等价软删除字段（如启用软删除）
+- `version`（如启用乐观锁）
 
--- 方案 C：雪花 ID（推荐高并发）
-CREATE TABLE task (
-    id BIGINT PRIMARY KEY,
-    ...
-);
-```
+### 2.4 字段类型选择原则
 
-**规范**：
+- 金额、比例、积分等精确数值禁止使用浮点型。
+- 状态、枚举、布尔字段必须保证语义稳定，禁止同字段跨模块复用不同编码含义。
+- JSON、长文本、向量、全文检索字段只在有明确查询场景时使用，禁止把结构化字段懒惰塞进大 JSON。
+- 时间字段必须统一时区策略；“是否带时区”由具体数据库文档决定，但项目内必须一致。
 
-- 优先使用雪花 ID 或 UUID
-- 禁止使用有意义的主键（如业务编码）
-- 主键名称统一为 `id`
+## 三、索引与查询通用原则
 
-**规范**：
+### 3.1 索引设计
 
-- 禁止使用数据库外键约束，关系完整性由应用层保证
-- 禁止使用级联删除（使用软删除）
+- 索引必须服务于真实查询路径，而不是为了“可能会查”。
+- 组合索引顺序必须贴合等值过滤、范围过滤、排序字段的实际顺序。
+- 唯一索引必须与业务唯一性语义一致，不要用应用层判断代替数据库唯一约束。
+- 对大表新增索引前，应明确构建窗口、锁影响和回滚策略。
 
-### 2.2 审计字段
+### 3.2 查询规范
 
-```sql
-CREATE TABLE task (
-    id BIGINT PRIMARY KEY,
-    
-    -- 审计字段（必须）
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    created_by BIGINT NOT NULL,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    updated_by BIGINT,
-    
-    -- 软删除（推荐）
-    deleted_at TIMESTAMP NULL,
-    deleted_by BIGINT,
-    
-    -- 版本控制（可选）
-    version INT NOT NULL DEFAULT 0
-);
-```
+- 禁止 `SELECT *`。
+- 禁止循环内单条查询，优先批量查询或预加载。
+- 禁止循环内单条插入/更新，优先批量操作。
+- 所有查询必须参数化，禁止字符串拼接 SQL。
+- 模糊查询、范围查询、分页查询必须明确性能边界与索引依赖。
 
-### 2.3 常用字段类型
+### 3.3 分页原则
 
-| 业务场景 | 推荐类型 | 备选 |
-| -------- | -------- | ---- |
-| 状态/枚举 | `TINYINT` | `VARCHAR(20)` |
-| 金额/精确值 | `DECIMAL(19,4)` | `BIGINT`(分) |
-| 时间戳 | `TIMESTAMP` | `DATETIME` |
-| 大文本 | `TEXT` | `JSON` |
-| JSON 数据 | `JSON` | `TEXT` |
-| IP 地址 | `VARCHAR(45)` | `INET_ATON()` |
-| 手机号 | `VARCHAR(20)` | - |
+- 小数据量后台列表可使用 OFFSET/LIMIT。
+- 大分页、滚动导出、消息消费、任务扫描优先使用 Keyset / Cursor 分页。
+- 分页策略必须与排序字段、索引设计和一致性要求一起评审。
 
-## 三、索引设计
-
-### 3.1 索引类型选择
-
-| 索引类型 | 使用场景 | 示例 |
-| -------- | -------- | ---- |
-| 主键索引 | 主键 | `PRIMARY KEY (id)` |
-| 唯一索引 | 唯一约束 | `UNIQUE (email)` |
-| 普通索引 | 加速查询 | `INDEX (project_id)` |
-| 组合索引 | 多条件查询 | `INDEX (project_id, status)` |
-| 全文索引 | 文本搜索 | `FULLTEXT (title, content)` |
-
-### 3.2 索引命名规范
-
-```text
-idx_{table}_{columns}
-
-idx_task_project_id           -- 单列
-idx_task_project_status        -- 多列（按顺序）
-idx_user_email                 -- 唯一索引可省略 idx_
-uqe_user_email                 -- 或使用 uqe_ 前缀
-```
-
-## 四、事务规范
+## 四、事务与一致性
 
 ### 4.1 事务边界
 
-```java
-// Java - 事务边界在 Service 层
-@Service
-public class OrderService {
-    
-    @Transactional(rollbackFor = Exception.class)
-    public Order createOrder(CreateOrderRequest request) {
-        // 1. 校验库存
-        inventoryService.checkStock(request.getItems());
-        
-        // 2. 创建订单
-        Order order = orderRepository.save(Order.from(request));
-        
-        // 3. 扣减库存
-        inventoryService.deductStock(request.getItems());
-        
-        // 4. 发送消息
-        eventBus.publish(OrderCreatedEvent.from(order));
-        
-        return order;
-    }
-}
-```
+- 事务边界定义在 Application / Service 层，不放在 Controller。
+- 单数据源写链路优先本地事务。
+- 跨数据源业务默认不依赖隐式分布式事务，优先 Outbox、事件驱动、补偿或最终一致方案。
 
-```python
-# Python - 事务边界在 Service 层
-class OrderService:
-    def __init__(self, db: DatabaseSession):
-        self.db = db
-    
-    @transactional
-    async def create_order(self, request: CreateOrderRequest) -> Order:
-        # 1. 校验库存
-        await self.inventory_service.check_stock(request.items)
-        
-        # 2. 创建订单（在事务内）
-        order = await self.order_repository.save(Order.from_request(request))
-        
-        # 3. 扣减库存
-        await self.inventory_service.deduct_stock(request.items)
-        
-        # 4. 发送消息（事务外）
-        await self.event_bus.publish(OrderCreatedEvent.from(order))
-        
-        return order
-```
+### 4.2 一致性要求
 
-```go
-// Go - 事务边界在 Repository 层
-func (s *OrderService) CreateOrder(ctx context.Context, req *CreateOrderRequest) (*Order, error) {
-    tx, err := s.db.BeginTx(ctx, nil)
-    if err != nil {
-        return nil, fmt.Errorf("begin transaction: %w", err)
-    }
-    defer tx.Rollback()
+- 写主库、读只读库的场景，必须明确哪些接口允许延迟一致，哪些场景必须回主库强一致读取。
+- 跨库聚合的超时、回退、降级行为必须写入 `interfaces.md`。
+- 报表、导出、统计类链路不得挤占交易主库资源。
 
-    // 使用 tx 执行操作
-    order, err := s.orderRepo.WithTx(tx).Create(ctx, req)
-    if err != nil {
-        return nil, fmt.Errorf("create order: %w", err)
-    }
+## 五、数据库职责与选型基线
 
-    if err := tx.Commit(); err != nil {
-        return nil, fmt.Errorf("commit: %w", err)
-    }
+当前仓库已沉淀的数据库职责如下：
 
-    // 发送消息（事务外）
-    s.eventBus.Publish(OrderCreatedEvent{OrderID: order.ID})
+| 场景 | 当前主方案 | 说明 |
+| ---- | ---------- | ---- |
+| Java 交易型主库 | MySQL | 常规 OLTP、交易写入 |
+| Java 只读兼容库 | OceanBase | 大查询、只读、兼容 MySQL 协议 |
+| Java 宽表/分析库 | TiDB | 报表、工单、大宽表查询 |
+| Python 主库 | PostgreSQL | 默认 OLTP 主库 |
+| Go 主库 | PostgreSQL | 默认 OLTP 主库 |
+| 缓存 | Redis | 另见各语言 Redis 规范 |
 
-    return order, nil
-}
-```
+**本轮不扩展**：MongoDB、跨语言 Elasticsearch 统一规范。
 
-### 4.2 事务隔离级别
+## 六、连接池治理原则
 
-```java
-// Java - 按需设置隔离级别
-@Transactional(isolation = Isolation.READ_COMMITTED)
-public void transfer(Long fromId, Long toId, BigDecimal amount) {
-    // ...
-}
-```
+具体参数由语言与驱动文档负责，本文件只定义必须治理的维度。
 
-| 隔离级别 | 脏读 | 非重复读 | 幻读 | 性能 |
-| -------- | ---- | -------- | ---- | ---- |
-| READ_UNCOMMITTED | 可能 | 可能 | 可能 | 最高 |
-| READ_COMMITTED | ❌ | 可能 | 可能 | - |
-| REPEATABLE_READ | ❌ | ❌ | 可能 | - |
-| SERIALIZABLE | ❌ | ❌ | ❌ | 最低 |
+每个服务至少要明确：
 
-### 4.3 分布式事务
+- 最大连接数
+- 最小空闲连接数
+- 连接最大生命周期
+- 获取连接超时
+- SQL 执行超时 / statement timeout
+- 健康检查 / pre-ping 策略
+- 只读数据源与写数据源的隔离策略
 
-```yaml
-# Saga 模式配置示例
-saga:
-  order:
-    steps:
-      - name: create_order
-        compensation: cancel_order
-      - name: reserve_inventory
-        compensation: release_inventory
-      - name: process_payment
-        compensation: refund_payment
-```
+禁止：
 
-```python
-# Python - 使用消息实现最终一致性
-class OrderService:
-    async def create_order(self, request):
-        # 1. 创建订单（本地事务）
-        order = await self.order_repo.save(Order(status="PENDING"))
-        
-        # 2. 发送库存预留消息
-        await self.message_bus.send(
-            "inventory.reserve",
-            {"order_id": order.id, "items": request.items}
-        )
-        
-        # 3. 发送支付消息
-        await self.message_bus.send(
-            "payment.process",
-            {"order_id": order.id, "amount": request.amount}
-        )
-        
-        return order
-```
+- 使用默认连接池参数直接上线
+- 交易型连接池与报表型连接池共用一套容量配置
+- 只读库、分析库和主库混用同一连接语义
 
-## 五、SQL 编写规范
+## 七、迁移治理
 
-### 5.1 参数化查询
+### 7.1 版本与命名
 
-```java
-// ❌ 禁止：字符串拼接（SQL 注入）
-String sql = "SELECT * FROM task WHERE id = " + id;
-
-// ✅ 正确：参数化查询
-@Select("SELECT * FROM task WHERE id = #{id}")
-Task findById(@Param("id") Long id);
-```
-
-```python
-# ❌ 禁止：字符串拼接
-query = f"SELECT * FROM task WHERE id = {task_id}"
-
-# ✅ 正确：参数化查询
-result = session.execute(
-    text("SELECT * FROM task WHERE id = :task_id"),
-    {"task_id": task_id}
-)
-```
-
-```go
-// ❌ 禁止：Sprintf 拼接
-query := fmt.Sprintf("SELECT * FROM task WHERE id = %s", id)
-
-// ✅ 正确：参数化查询
-row := db.QueryRowContext(ctx, "SELECT * FROM task WHERE id = $1", id)
-```
-
-### 5.2 批量操作
-
-```sql
--- ✅ 正确：批量插入
-INSERT INTO task (title, project_id, status) 
-VALUES 
-    ('Task 1', 1, 0),
-    ('Task 2', 1, 0),
-    ('Task 3', 1, 0);
-
--- ❌ 错误：循环单条插入
-INSERT INTO task (title) VALUES ('Task 1');
-INSERT INTO task (title) VALUES ('Task 2');
-INSERT INTO task (title) VALUES ('Task 3');
-```
-
-```java
-// MyBatis-Plus 批量插入
-List<Task> tasks = Arrays.asList(task1, task2, task3);
-taskRepository.saveBatch(tasks);
-```
-
-```python
-# SQLAlchemy 批量插入
-session.execute(
-    insert(task_table),
-    [{"title": "Task 1"}, {"title": "Task 2"}, {"title": "Task 3"}]
-)
-```
-
-### 5.3 分页查询
-
-```sql
--- MySQL 分页
-SELECT * FROM task 
-WHERE project_id = 1 AND status = 0
-ORDER BY created_at DESC
-LIMIT 20 OFFSET 40;
-
--- PostgreSQL 分页
-SELECT * FROM task 
-WHERE project_id = 1 AND status = 0
-ORDER BY created_at DESC
-LIMIT 20 OFFSET 40;
--- 或使用 KeySet 分页（性能更好）
-SELECT * FROM task 
-WHERE project_id = 1 AND status = 0 AND id < #{last_id}
-ORDER BY id DESC
-LIMIT 20;
-```
-
-## 六、数据库选型
-
-### 6.1 选型矩阵
-
-| 场景 | 推荐 | 备选 | 禁止 |
-| ---- | ---- | ---- | ---- |
-| OLTP 主库 | PostgreSQL | MySQL | - |
-| OLAP/数据仓库 | ClickHouse | PostgreSQL | - |
-| 缓存 | Redis | Memcached | - |
-| 搜索 | Elasticsearch | MeiliSearch | - |
-| 时序数据 | InfluxDB | TimescaleDB | - |
-| 文档存储 | MongoDB | - | - |
-
-### 6.2 连接池配置
-
-```java
-// HikariCP 配置（Java）
-spring:
-  datasource:
-    hikari:
-      minimum-idle: 5
-      maximum-pool-size: 20
-      idle-timeout: 300000
-      max-lifetime: 1800000
-      connection-timeout: 30000
-```
-
-```python
-# SQLAlchemy 连接池配置
-engine = create_engine(
-    "postgresql://user:pass@host/db",
-    pool_size=10,
-    max_overflow=20,
-    pool_pre_ping=True,
-    pool_recycle=3600,
-)
-```
-
-## 七、迁移规范
-
-### 7.1 迁移文件命名
+- 所有数据库结构变更必须版本化。
+- 迁移文件命名必须可排序、可追踪、可回滚。
+- SQL 型迁移统一使用：
 
 ```text
-V{version}__{description}.sql
-
-V20240101_001__create_task_table.sql
-V20240102_001__add_task_status_index.sql
-V20240103_001__alter_task_add_deleted_at.sql
+V{yyyymmdd}_{nnn}__{description}.sql
 ```
 
-### 7.2 迁移内容规范
+- 工具型迁移（如 Alembic）必须仍能映射到明确版本链。
 
-```sql
--- ✅ 正确：包含回滚语句
--- V20240101_001__create_task_table.sql
+### 7.2 迁移原则
 
--- 创建表
-CREATE TABLE task (
-    id BIGINT PRIMARY KEY,
-    title VARCHAR(100) NOT NULL,
-    project_id BIGINT NOT NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
+- 优先增量、可回滚、可灰度的结构变更。
+- 禁止未经评估直接执行大表阻塞型 DDL。
+- 破坏性变更必须拆成多步：新增字段/表 → 回填 → 双写/双读切换 → 清理旧结构。
+- 每个迁移至少包含：目标、执行顺序、验证方式、回滚方案。
 
--- 回滚
--- DROP TABLE task;
+### 7.3 工具归属
 
--- ✅ 正确：可逆操作
-ALTER TABLE task ADD COLUMN assignee_id BIGINT;
--- 回滚：ALTER TABLE task DROP COLUMN assignee_id;
+- Java 项目：以 SQL 迁移或项目既有工具为准。
+- Python 项目：以 Alembic 为主。
+- Go 项目：以项目既有迁移工具为准；若无现成约束，优先纯 SQL 文件 + 明确 up/down 语义。
 
--- ❌ 错误：不可逆操作
-ALTER TABLE task MODIFY COLUMN title VARCHAR(200);  -- MySQL
-ALTER TABLE task ALTER COLUMN title SET DEFAULT 0; -- PostgreSQL
-```
+## 八、监控与告警基线
 
-## 八、检查清单
+所有数据库链路至少监控以下指标：
 
-### 8.1 设计检查
+- 活跃连接数 / 空闲连接数 / 等待连接数
+- 查询 P95 / P99 延迟
+- 慢查询数量
+- 锁等待 / 死锁次数
+- 错误率
+- 主从或只读链路延迟（如存在）
+- 迁移执行失败次数
 
-- [ ] 表名使用小写+下划线
-- [ ] 主键使用雪花 ID 或 UUID
-- [ ] 外键关系在应用层实现（不使用数据库外键约束）
-- [ ] 常用查询字段已创建索引
-- [ ] 审计字段已添加
-- [ ] 软删除字段已添加（业务表）
-- [ ] 敏感字段已加密
+告警必须区分：
 
-### 8.2 SQL 检查
+- 交易主链路告警
+- 只读链路告警
+- 分析 / 报表链路告警
 
-- [ ] 所有查询使用参数化
-- [ ] 禁止使用 SELECT *
-- [ ] 禁止在生产环境执行 DELETE
-- [ ] 批量操作使用批量 SQL
-- [ ] 分页使用 LIMIT/OFFSET
+## 九、检查清单
 
-## 九、参考
+### 9.1 建模
 
-- `rules/common/ddd.md` - DDD 领域划分规范
-- `rules/java/java.md` - Java 规则入口
-- `rules/python/coding-style.md` - Python 编码规范
-- `rules/golang/coding-style.md` - Go 编码规范
+- [ ] 表名与字段名符合统一命名规则
+- [ ] 主键方案清晰且不含业务语义
+- [ ] 审计字段完整
+- [ ] 软删除与版本字段策略清晰
+
+### 9.2 查询与索引
+
+- [ ] 查询全部参数化
+- [ ] 核心查询有对应索引说明
+- [ ] 大分页场景已明确是否改用 Keyset / Cursor
+- [ ] 没有循环内 N+1 查询和单条批量写
+
+### 9.3 治理
+
+- [ ] 事务边界与一致性策略已定义
+- [ ] 连接池容量与超时参数已声明
+- [ ] 迁移版本、验证与回滚策略已定义
+- [ ] 监控与告警指标已覆盖主风险点
+
+## 十、参考
+
+- `rules/common/ddd.md` - DDD 与仓储边界
+- `skills/backender/database-postgres.md` - PostgreSQL 共享规范
+- `skills/backender/java/database.md` - Java 关系型数据库规范
+- `skills/backender/java/middleware/mysql.md` - Java MySQL 兼容库接入
+- `skills/backender/java/middleware/dal.md` - Java DAL 多数据源接入
+- `skills/backender/python/database.md` - Python PostgreSQL 接入
+- `skills/backender/golang/database.md` - Go PostgreSQL 接入
