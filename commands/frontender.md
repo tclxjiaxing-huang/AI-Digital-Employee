@@ -1,5 +1,15 @@
 ---
-description: 唯一触发 frontender 技能；主会话澄清后委派前端子 Agent（模式 A）。
+description: 前端需求：多轮对话对齐细节后，直接委派前端子 Agent 实现（模式 A）。
 ---
 
-立即 **Read** 本插件仓库中的 `skills/frontender/SKILL.md`，按其中「仅 `/frontender` 触发」的流程：充分理解需求、向用户列尽疑问点并得到确认后，再委派 **`agents/frontend-engineer.md`**（模式 A，非 `using-digital-employee` 主流程）完成前端开发与 changelog 交付。
+## 工作流
+
+1. **多轮对话完善需求细节**  
+   主会话与用户反复对齐：目标与范围、页面/组件与交互、数据与接口假设、样式与可访问性约束、验收标准与非目标；列出待确认点并逐步收口，直到需求细节足以指导实现。
+
+2. **委派前端子 Agent 实现**  
+   在细节已对齐的前提下，**Read** 本插件仓库 `skills/frontender/SKILL.md`，再委派 **`agents/frontend-engineer.md`** 子 Agent，依据已确认需求完成前端实现与技能/人设中约定的交付物（如 changelog）。
+
+## 说明
+
+- 本命令为 **模式 A**，**不**走 `using-digital-employee` 的完整 PRD → 审查主流程；若项目 `AGENTS.md` 或用户显式要求走主流程，以项目/用户说明为准。

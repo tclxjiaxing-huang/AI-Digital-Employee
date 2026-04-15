@@ -1,93 +1,103 @@
----
-description: Vue SFC 与脚本编码风格（Props、v-model、异步、模板、样式）；目录与模块边界见同目录 vue-standards.md
-globs: /**/*.{vue,ts,tsx}
-alwaysApply: false
----
+# 编码风格
 
-# Vue 编码风格（团队基线）
+> 本文件是跨语言基础编码规范的唯一权威。公司或语言目录如需补充，只描述差异，不重复这里的正文。
 
-**适用**：本规则通过 **globs** 绑定到 **`.vue` / `.ts` / `.tsx`** 等前端源码。复制到其它项目时，请修改 **`globs`** 以匹配实际路径。
+## 不可变性（关键）
 
-**栈（示例）**：Vue 3 组合式 API + 实用类 CSS（如 Tailwind）。以下约束为 **AI 生成与修改代码时的默认行为**；若与文件内既有风格冲突，以**该文件/同目录既有写法**为准。
+**始终创建新对象，永远不要变更现有对象：**
 
-**与项目层级规范的关系**：组件放在哪一目录、`views`/`components`/`stores` 如何划分，见同目录 **`vue-standards.md`**。
-
----
-
-## 对 AI 的硬约束（优先执行）
-
-| 类型 | 要求 |
-|------|------|
-| Props | **禁止**在子组件内直接赋值或改写 `props`；需回传父级时用 `emit`。 |
-| v-model | 支持 `v-model` / `v-model:xxx` 时，**必须**用 `computed({ get, set })`，`set` 里 `emit('update:xxx', value)`，**禁止**散落的多个 `emit` 或不经过同一出口。 |
-| 异步 | 新逻辑**优先** `async/await`；回调式 API **先**包成 Promise 再 `await`，**避免**在新代码里写长 `.then` 链（除非与同文件既有风格一致）。 |
-| 样式 | **优先**原子/工具类（如 Tailwind）；**避免**无必要的内联 `style`。需主题变量或工具类无法表达时用 `<style lang="scss" scoped>`（或项目约定方式）。 |
-| TypeScript | 使用 TS 时 **禁止** `any`；未知类型用 `unknown`、泛型或与第三方/契约类型对齐，并在使用前收窄。 |
-| 文档 | 改动前端源码后，重大影响按 **`ai-develop`** 维护相关目录 `ai.dev.md`。 |
-
----
-
-## 1. 组件化与单文件组件（SFC）
-
-- 单文件模板或逻辑过长：**必须**拆成子组件或 composables，而不是继续堆在同一文件。
-- **可复用**组件放在团队约定的共享目录（见 **`vue-standards.md`**）；**仅某功能使用**的放在该功能目录下。
-- **不要**为单个组件单独建 `index.ts` 做 barrel；使用方直接引用 `.vue`（或与项目一致的显式路径）。
-- 全项目 **4 空格** 缩进（若仓库另有约定，以仓库为准）。
-- `<script>`、`<style>`：**块内代码首行顶格**（不整体再缩进一层）。
-- `<template>`：根元素下**第一级子节点**从 **4 空格** 起缩进，子级逐级增加。
-- `<script setup lang="ts">` 内**推荐顺序**（`defineExpose` 仅在有父组件 `ref` 调用需求时使用，且放在最后）：
-    1. `import`
-    2. `defineProps` / `defineEmits`
-    3. 响应式数据、`computed`、`watch`、方法等业务逻辑
-    4. `defineExpose`（若有）
-- 同一段逻辑放在一起；**复杂分支、业务含义**写**简短**注释（避免废话注释与过长段落）。
-- **TypeScript**：**禁止** `any`；与上表「硬约束」一致。
-
----
-
-## 2. 双向绑定（v-model）
-
-子组件需要对外 `v-model` 或 `v-model:schema` 时，固定模式：
-
-```vue
-<script setup lang="ts">
-import { computed } from 'vue'
-
-const props = defineProps<{ schema: SomeType }>()
-const emit = defineEmits<{ (e: 'update:schema', value: SomeType): void }>()
-
-const schemaModel = computed({
-    get: () => props.schema,
-    set: (value) => emit('update:schema', value),
-})
-</script>
-
-<template>
-    <Child v-model:schema="schemaModel" />
-</template>
+```text
+// 伪代码
+错误：modify(original, field, value) -> 就地修改原对象
+正确：update(original, field, value) -> 返回带有变更的新副本
 ```
 
----
+理由：不可变数据防止隐藏副作用，使调试更容易，支持安全并发。
 
-## 3. 异步写法
+## 核心原则
 
-- 业务与请求层统一用 `async/await`。
-- 回调式第三方 API：在调用处用 `new Promise` 包一层再 `await`（或与项目已有工具函数一致），原则是 **`await` 前已是 Promise**。
+### KISS（Keep It Simple，保持简单）
 
----
+- 优先选择最简单的可行方案
+- 避免过早优化
+- 清晰优先于技巧
 
-## 4. 模板与标签
+### DRY（Don't Repeat Yourself，不要重复）
 
-- 布局与结构优先使用语义化标签：`header`、`main`、`nav`、`section`、`article`、`footer` 等，避免能用语义标签时仍全部使用无意义 `div`。
+- 将重复逻辑提取为共享函数或工具
+- 避免复制粘贴导致的实现漂移
+- 当重复真实存在而非推测时再引入抽象
 
----
+### YAGNI（You Aren't Gonna Need It，你不需要它）
 
-## 5. 样式
+- 不在没有需求前构建功能或抽象
+- 避免投机性泛化
+- 从简单开始，在压力真实到来时重构
 
-- 布局与间距：优先 **工具类**（如 `flex`、`gap`、`p-4`）。
-- 组件局部覆盖：`scoped` 样式，避免全局污染。
-- **视觉与交互气质**：以**本产品**设计规范为准；本文件不重复产品色板与动效表。
+## 文件组织
 
----
+**多个小文件 > 少量大文件：**
 
-**说明**：若本文件与项目 `AGENTS.md` 或业务方最新书面配置冲突，以**项目侧**为准。
+- 高内聚，低耦合
+- 通常 200-400 行，建议不超过 500 行，硬上限 800 行
+- 从大模块提取工具函数
+- 按功能/领域组织，而非按类型
+
+## 错误处理
+
+**始终全面处理错误：**
+
+- 在每一层显式处理错误
+- 面向用户的代码提供友好错误信息
+- 服务端记录详细错误上下文
+- 永远不要静默吞掉错误
+
+## 输入校验
+
+**始终在系统边界校验：**
+
+- 处理前校验所有用户输入
+- 优先使用基于模式的校验
+- 快速失败并提供清晰错误信息
+- 永远不要信任外部数据（API 响应、用户输入、文件内容）
+
+## 命名规范
+
+命名默认遵循语言社区惯例，通用规则不覆盖语言本身的主流写法。
+
+| 类型 | Java | Python | Go |
+| ---- | ---- | ------ | -- |
+| 类、接口、类型 | PascalCase | PascalCase | PascalCase |
+| 函数、方法、变量 | camelCase | snake_case | camelCase |
+| 常量 | UPPER_SNAKE_CASE | UPPER_SNAKE_CASE | PascalCase（导出）/ camelCase（包内）；仅在协议或历史兼容场景下使用 UPPER_SNAKE_CASE |
+| 包名 / 模块名 | 全小写 | 全小写 | 全小写 |
+| 布尔值 | is/has/should 前缀 | is/has/should 前缀 | 优先语义化命名，必要时使用 is/has/can 前缀 |
+| 文件名 | PascalCase.java | snake_case.py | snake_case.go |
+
+框架特定命名遵循框架规范，例如 React hooks 使用 `useXxx`，但这不属于跨语言基础规则。
+
+## 应避免的代码味道
+
+### 深层嵌套
+
+一旦逻辑堆叠，优先使用提前返回代替嵌套条件。
+
+### 魔法数字
+
+为有意义的阈值、延迟和限制使用命名常量。
+
+### 长函数
+
+将大函数拆分为职责明确的小块。
+
+## 代码质量检查清单
+
+标记工作完成前：
+
+- [ ] 代码可读且命名规范
+- [ ] 函数简短（<50 行）
+- [ ] 文件聚焦（建议 <500 行，硬上限 800 行）
+- [ ] 无深层嵌套（>4 层）
+- [ ] 适当的错误处理
+- [ ] 无硬编码值（使用常量或配置）
+- [ ] 无变更（使用不可变模式）

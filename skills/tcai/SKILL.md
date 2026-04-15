@@ -78,16 +78,17 @@ description: >-
 1. 本仓库启用的插件技能列表（路径指向各 `skills/**/SKILL.md` 或项目内封装说明）。
 2. **与 `using-digital-employee` 步骤的对应关系**（何时 Read、是否委派子 Agent），示例如下表 — **可复制到上述 md 中随项目迭代**：
 
-| 建议技能 / 说明 | 在数字员工流程中的典型时机 |
+| 各环境必须使用 | 在数字员工流程中的典型时机 |
 |------------------|----------------------------|
 | `skills/tcai/SKILL.md` | **启动前**：判定 init 产物是否齐备 |
 | `skills/init-project/SKILL.md` | **准入**：尚无 `AGENTS.md` / `docs/` 骨架时 |
 | `skills/using-digital-employee/SKILL.md` | **主流程**：需编码时全程编排依据 |
-| `skills/producter/SKILL.md`（若使用） | 需求规格 / PRD 产出阶段 |
-| `skills/frontender/SKILL.md`（若使用） | 前端实现委派与栈约定 |
+| `agents/product-manager.md` | 委派产品子agent产出 PRD  |
+| `agents/frontend-engineer.md` | 委派前端子agent实现需求前端部分 |
+| `agents/backend-engineer.md` | 委派后端子agent实现需求后端部分 |
+| `agents/code-reviewer.md` | 委派代码审查子agent实现进行代码审查 |
+| `agents/e2e-tester.md` | 委派e2e子agent实现进行端到端测试 |
 | `skills/git-commit/SKILL.md` | 本地提交与提交说明规范 |
-
-（业务仓库还可追加测试、后端、审查等技能行；以实际安装的插件与 `agents/` 为准。）
 
 3. 项目特有约定（契约文件名、PRD 子目录命名等）可写在同文件或链到 `AGENTS.md`。
 
@@ -108,6 +109,7 @@ description: >-
 2. **不替代 `init-project` 的具体创建规则**：缺失项如何创建、哪些不得覆盖，以 `init-project` 技能正文为准。
 3. **项目显式说明优先**：`AGENTS.md` / `CLAUDE.md` 若规定了不同的文档路径或「已视为已初始化」的判定，以项目为准。
 4. **诚实可验证**：不虚构已存在 `init-project` 产物；检查时应基于仓库实际路径（Read / 列表），无法访问仓库时向用户说明并列出需手动确认的路径。
+5. **严禁**主会话直接完成用户需求，包括：**PRD输出**，**代码功能实现**，**代码审查**，**e2e测试**，必须委派对应子agent进行功能实现。
 
 ---
 
