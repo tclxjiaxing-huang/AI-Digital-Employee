@@ -20,10 +20,6 @@
 skills/backender/
 ├── SKILL.md                     # 统一入口：技术栈检测 + 路由 + 语言无关习惯
 ├── INDEX.md                     # 本文件：可选导航
-├── company/                     # 企业专属补充
-│   ├── golang.md
-│   ├── java.md
-│   └── python.md
 ├── java/                        # Java 后端完整工作流
 │   ├── SKILL.md                 # Java 后端工作流主文件
 │   ├── coding-standards.md      # Java 17+ 编码规范补充
@@ -123,7 +119,7 @@ rules/company/*
 → rules/java/java.md（版本检测）
 → rules/java8/* 或 rules/java17/*
 → skills/backender/java/SKILL.md
-→ skills/backender/java/*（按需：project-structure, database, coding-standards 等）
+→ skills/backender/java/*（按需）
 ```
 
 ### Python
@@ -135,7 +131,7 @@ rules/company/*
 → skills/backender/SKILL.md（技术栈检测 + 语言无关习惯）
 → rules/python/*
 → skills/backender/python/SKILL.md
-→ skills/backender/python/*（按需：project-structure, database, patterns, testing 等）
+→ skills/backender/python/*（按需）
 ```
 
 ### Go
@@ -147,7 +143,7 @@ rules/company/*
 → skills/backender/SKILL.md（技术栈检测 + 语言无关习惯）
 → rules/golang/*
 → skills/backender/golang/SKILL.md
-→ skills/backender/golang/*（按需：project-structure, database, patterns, testing 等）
+→ skills/backender/golang/*（按需）
 ```
 
 ## Rules 引用

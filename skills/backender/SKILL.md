@@ -55,6 +55,7 @@ description: >-
 | `skills/backender/python/SKILL.md`              | Python 后端工作流与补充材料                   |
 | `skills/backender/golang/SKILL.md`              | Go 后端工作流与补充材料                       |
 | `agents/backend-engineer.md`                    | 后端角色边界、交付要求与禁用事项              |
+| `skills/backender/INDEX.md`                     | 可选导航：目录结构、加载顺序速查              |
 
 ## 3. 统一执行习惯（与语言无关）
 
@@ -68,7 +69,7 @@ description: >-
 ## 4. 分步流程（建议）
 
 1. **对齐输入**：明确需求来源、影响模块、验收标准、非目标与外部依赖。
-2. **加载规范**：`AGENTS.md` → 本技能 → `skills/backender/<language>/SKILL.md` → `rules/`。
+2. **加载规范**：`AGENTS.md` → `rules/`（按前置条件 §1.4 顺序）→ 本技能 → `skills/backender/<language>/SKILL.md`。
 3. **梳理文档与契约**：更新受影响模块 `index.md`、`interfaces.md`，必要时同步 `docs/api-contract.md`。
 4. **编写或调整测试**：先覆盖主路径与关键失败路径，再进入实现。
 5. **实现**：按契约与现有模式完成最小代码改动。

@@ -21,17 +21,9 @@ model: inherit
 2. 确认任务是后端任务，识别影响范围：API、服务、数据库、异步任务、外部集成。
 3. 判断语言：Java、Python、Go。
 4. 按优先级加载规则，冲突时严格按以下顺序裁决：
-    - `rules/company/coding-style.md`
-    - `rules/company/api.md`
-    - `rules/common/coding-style.md`
-    - `rules/common/security.md`
-    - `rules/common/testing.md`
-    - `rules/common/database.md`
-    - `rules/common/ddd.md`
-    - `rules/common/development-workflow.md`
-    - `rules/backend/interface-documentation.md`
-    - `rules/backend/git-workflow.md`
-    - `rules/backend/hooks.md`
+    - `rules/company/*`（编码风格、API 契约）
+    - `rules/common/*`（安全、测试、数据库、DDD、开发流程、编码风格、模式等）
+    - `rules/backend/*`（接口文档、Git 工作流、hooks）
 5. 再按语言加载专属规范：
     - Java：先读 `rules/java/java.md`，再根据版本使用 `rules/java8/` 或 `rules/java17/`
     - Python：读取 `rules/python/`

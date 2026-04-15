@@ -1,16 +1,24 @@
 # Java 17 编码风格
 
-> 本文件继承 [../company/coding-style.md](../company/coding-style.md) 和 [../common/coding-style.md](../common/coding-style.md)，包含 **Java 17** 技术栈特定内容。
+> 本文件继承 [../common/coding-style.md](../common/coding-style.md)，包含 **Java 17** 技术栈特定内容。
 
 ## 技术栈约束
 
-| 约束 | 版本 |
-|------|------|
-| Java | 17 |
-| Spring Boot | 3.x |
-| ORM | MyBatis-Plus 3.5.x+ |
-| Redis | Redisson |
-| JSON | Jackson |
+| 组件 | 版本 | 说明 |
+|------|------|------|
+| Java | 17 | 主要版本 |
+| Spring Boot | 3.2.x | 核心框架 |
+| MyBatis-Plus | 3.5.7 | ORM 框架，禁止使用 Spring Data JPA |
+| MySQL Driver | 8.0.x | MySQL 连接 |
+| Druid | 1.2.16 | 数据库连接池 |
+| Redisson | 3.24.3 | Redis 客户端，禁止使用 StringRedisTemplate |
+| DAL | 3.6.6 | 多数据源访问层 |
+| TurboMQ | 4.2.5 | 消息队列 |
+| Elasticsearch Client | 与集群主版本对齐 | 搜索链路按项目实际版本选型 |
+| Jackson | 2.16.x | JSON 处理 |
+| Lombok | 1.18.x | 简化代码 |
+| MapStruct | 1.5.x | 对象映射 |
+| Hutool | 5.8.x | 中文工具集 |
 
 **禁止事项：**
 - 禁止使用 preview features
@@ -221,6 +229,39 @@ private Integer status;
 | `Optional` 作为字段 | 显式类型 + null 检查 |
 | preview features | 正式特性 |
 | `internal` 模块 | 公开 API |
+
+## 日志规范
+
+使用 `@Slf4j`（Lombok）统一日志风格：
+
+```java
+@Slf4j
+@Service
+public class UserService {
+    public void createUser(CreateUserRequest request) {
+        log.info("创建用户: username={}", request.username());
+        try {
+            // 业务逻辑
+            log.info("用户创建成功: id={}", user.getId());
+        } catch (Exception e) {
+            log.error("创建用户失败: username={}", request.username(), e);
+            throw e;
+        }
+    }
+}
+```
+
+## 全局异常处理
+
+```java
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+    @ExceptionHandler(BusinessException.class)
+    public Result<Void> handleBusinessException(BusinessException e) {
+        return Result.fail(e.getCode(), e.getMessage());
+    }
+}
+```
 
 ## 参考
 

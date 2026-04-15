@@ -1,6 +1,28 @@
 # Go 编码风格
 
-> 本文件继承 [company/coding-style.md](../company/coding-style.md)，包含 Go 特定内容。
+> 本文件继承 [../common/coding-style.md](../common/coding-style.md)，包含 Go 特定内容。
+
+## 技术栈约束
+
+### 核心框架
+
+| 组件 | 版本 | 说明 |
+|------|------|------|
+| Go | 1.21+ | 主要版本 |
+| Gin | 1.9.x | HTTP 框架 |
+| GORM | 1.25.x | ORM |
+| go-redis | 9.x | Redis 客户端 |
+| Zap | 1.26.x | 日志 |
+| Viper | 1.18.x | 配置管理 |
+
+### 工具库
+
+| 库 | 版本 | 说明 |
+|-----|------|------|
+| golang-jwt | 5.x | JWT 处理 |
+| bcrypt | 0.1.x | 密码加密 |
+| validator | 11.x | 参数验证 |
+| testify | 1.8.x | 测试框架 |
 
 ## 格式化
 
@@ -58,6 +80,27 @@ func FetchUser(ctx context.Context, id string) (*User, error) {
     defer cancel()
     // ...
 }
+```
+
+## 日志规范
+
+```go
+// pkg/logger/logger.go
+var Log *zap.Logger
+
+func Init(env string) {
+    var config zap.Config
+    if env == "production" {
+        config = zap.NewProductionConfig()
+    } else {
+        config = zap.NewDevelopmentConfig()
+    }
+    Log, _ = config.Build()
+}
+
+// 使用
+Log.Info("用户登录", zap.Int64("user_id", userID))
+Log.Error("处理失败", zap.Error(err), zap.Int64("order_id", orderID))
 ```
 
 ## 参考

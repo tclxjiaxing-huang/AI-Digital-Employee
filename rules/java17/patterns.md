@@ -2,6 +2,30 @@
 
 > 本文件继承 [../common/patterns.md](../common/patterns.md)，包含 Java 特定设计模式。
 
+## 项目结构
+
+```text
+src/
+├── main/java/com/company/project/
+│   ├── Application.java
+│   ├── config/
+│   ├── controller/
+│   ├── service/impl/
+│   ├── repository/
+│   ├── domain/entity/
+│   ├── dto/request/
+│   ├── dto/response/
+│   ├── mapper/
+│   ├── exception/
+│   │   ├── BusinessException.java
+│   │   ├── ErrorCode.java
+│   │   └── GlobalExceptionHandler.java
+│   └── util/
+└── resources/
+    ├── application.yml
+    └── db/migration/
+```
+
 ## Repository 模式
 
 将数据访问封装在接口后面：
@@ -165,5 +189,20 @@ public class ApiResponse<T> {
     public boolean isSuccess() { return success; }
     public T getData() { return data; }
     public String getError() { return error; }
+}
+```
+
+## Redis（Redisson）
+
+> 必须使用 Redisson，禁止 StringRedisTemplate。
+
+```java
+@Bean
+public RedissonClient redissonClient() {
+    Config config = new Config();
+    config.useSingleServer()
+        .setAddress("redis://127.0.0.1:6379")
+        .setConnectionPoolSize(64);
+    return Redisson.create(config);
 }
 ```

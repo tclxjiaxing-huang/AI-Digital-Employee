@@ -1,12 +1,13 @@
 # Java 后端开发 Skill
 
-> AI 数字员工 - Java 后端服务开发工作流（公司内部遗留 Java 8 栈）
+> AI 数字员工 - Java 后端服务开发工作流
 
 ## 适用范围
 
-- 本 Skill 仅适用于已确认是 Java 8 / Spring Boot 2.4.x 的内部后端项目。
+- 本 Skill 适用于所有 Java 后端项目。
 - 在读取本 Skill 前，必须先执行 `rules/java/java.md` 中的版本检测。
-- 如果项目检测结果为 Java 17+，应转而使用 `rules/java17/`，并把 `skills/backender/company/java.md` 作为 Java 17 补充参考。
+- **Java 8/11**：加载 `rules/java8/`，后续代码示例以 Java 8 语法为准。
+- **Java 17+**：加载 `rules/java17/`，以 Java 17 语法为准。
 
 ## 何时使用
 

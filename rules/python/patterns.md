@@ -1,6 +1,27 @@
 # Python 模式
 
-> 本文件继承 [common/patterns.md](../common/patterns.md)，包含 Python 特定内容。
+> 本文件继承 [../common/patterns.md](../common/patterns.md)，包含 Python 特定内容。
+
+## 项目结构
+
+```
+project-name/
+├── app/
+│   ├── main.py                 # 应用入口
+│   ├── config.py              # 配置管理
+│   ├── api/v1/endpoints/     # API 路由
+│   ├── core/
+│   │   ├── security.py        # 安全相关
+│   │   └── exceptions.py      # 异常定义
+│   ├── models/                # SQLAlchemy 模型
+│   ├── schemas/                # Pydantic 模型
+│   ├── services/               # 业务逻辑
+│   └── repositories/           # 数据访问
+├── tests/
+├── alembic/
+├── pyproject.toml
+└── uv.lock
+```
 
 ## Protocol（鸭子类型）
 
@@ -65,3 +86,68 @@ class Config:
 ## 参考
 
 参见 skill: `python-patterns` 获取全面的模式，包括装饰器、并发和包组织。
+
+## API 设计
+
+### 路由定义
+
+```python
+router = APIRouter(prefix="/users", tags=["用户管理"])
+
+@router.get("/", response_model=PaginatedResponse[UserResponse])
+async def list_users(
+    page: int = 1,
+    page_size: int = 10,
+    db: DBSession = Depends(),
+    current_user: User = Depends(get_current_user),
+) -> PaginatedResponse[UserResponse]:
+    service = UserService(db)
+    users, total = await service.get_users(page=page, page_size=page_size)
+    return PaginatedResponse.create(data=[UserResponse.model_validate(u) for u in users], total=total, page=page, page_size=page_size)
+```
+
+### 统一响应格式
+
+```python
+class APIResponse(BaseModel, Generic[T]):
+    code: int = 0
+    message: str = "success"
+    data: Optional[T] = None
+    timestamp: int
+
+    @classmethod
+    def success(cls, data: T) -> "APIResponse[T]":
+        return cls(code=0, message="success", data=data, timestamp=int(time.time() * 1000))
+
+    @classmethod
+    def error(cls, code: int, message: str) -> "APIResponse":
+        return cls(code=code, message=message, data=None, timestamp=int(time.time() * 1000))
+```
+
+## 异常处理
+
+```python
+class AppException(HTTPException):
+    def __init__(self, code: int, message: str, status_code: int = status.HTTP_400_BAD_REQUEST):
+        self.code = code
+        self.message = message
+        super().__init__(status_code=status_code, detail=message)
+
+class NotFoundException(AppException):
+    def __init__(self, resource: str, identifier: str | int):
+        super().__init__(code=40401, message=f"{resource} 不存在: {identifier}", status_code=status.HTTP_404_NOT_FOUND)
+```
+
+## Redis 使用
+
+```python
+class CacheService:
+    async def get(self, key: str) -> Optional[Any]:
+        value = await self._client.get(key)
+        if value:
+            return json.loads(value)
+        return None
+
+    async def set(self, key: str, value: Any, expire: int = 3600) -> None:
+        await self._client.setex(key, expire, json.dumps(value, default=str))
+```
