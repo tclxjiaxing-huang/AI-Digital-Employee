@@ -1,113 +1,153 @@
-# Java Elasticsearch 接入规范
+# Java ES 平台 / Elasticsearch 接入规范
 
-适用于 Java 服务接入 Elasticsearch 做检索、聚合、向量或全文搜索。
+适用于 Java 及其他语言服务接入公司搜索能力。**公司 ES 平台未提供通用 SDK**，接入路径即 HTTP 网关，因此**默认使用 HTTP 直连**（与 middleware 总览"未提供 SDK → 直连"原则一致）。只有在项目文档明确说明是 **自建 / 直连 ES 集群** 时，才按原生 ES 客户端接入。
 
 ## 何时使用
 
-- 业务需要全文检索、复杂过滤、聚合分析
-- 需要建立搜索索引并与主库做最终一致同步
-- 需要为搜索链路定义降级、重试和监控规则
+- 需要新增搜索索引、全文检索、聚合查询
+- 需要写入公司 ES 平台
+- 需要删除、补数、同步或重建索引
 
-## 客户端选型
+## 默认接入方式
 
-必须与目标集群主版本对齐，不允许主观猜测版本。
+公司内部文档表明，常见接入路径不是“应用直接拿原生 Java ES Client 连集群”，而是：
 
-| 集群版本 | 客户端建议 | 说明 |
-| ---- | ---- | ---- |
-| ES 7.x 存量集群 | `RestHighLevelClient` | 遗留项目常见方案 |
-| ES 8.x | `Elasticsearch Java API Client` | 新项目优先 |
+1. 申请索引前缀 / 权限工单
+2. 在平台上定义索引字段
+3. 在平台上配置查询模板
+4. 使用平台提供的 HTTP API + Token 写入、查询、删除
 
-- 同一个服务只允许选一种客户端。
-- 选型结果必须写入模块 `index.md` 和 `interfaces.md`。
+因此：
 
-## 依赖示例
+- 默认不要主观引入 `RestHighLevelClient` 或 `Elasticsearch Java API Client`
+- 默认不要假设自己直连 ES 节点
+- 默认不要跳过平台字段定义直接写数据
 
-### ES 7.x
+## 平台接入前置步骤
 
-```xml
-<dependency>
-    <groupId>org.elasticsearch.client</groupId>
-    <artifactId>elasticsearch-rest-high-level-client</artifactId>
-    <version>${elasticsearch.version}</version>
-</dependency>
-```
+- 提交工单（海外另有独立工单入口），审批完成后由平台建立索引前缀
+- 按业务需求合理选择服务等级，保障等级越高可用性越高、成本也越高
+- 在平台先定义索引字段，再开始写数据
+- 若涉及查询模板，先在平台配置查询模板
 
-### ES 8.x
+### 管理入口
 
-```xml
-<dependency>
-    <groupId>co.elastic.clients</groupId>
-    <artifactId>elasticsearch-java</artifactId>
-    <version>${elasticsearch.version}</version>
-</dependency>
-```
+- 域名：`http://es.dss.17usoft.com`
+- 主页 → 索引明细 → 批量删除 → 领导审批 → 平台执行（数据删除必须走此路径）
+- 索引名必须使用平台生成的完整名称（带前缀后缀），**不要只用前缀写入**
 
-## 配置原则
+注意：
 
-```yaml
-app:
-  elasticsearch:
-    endpoints: ${ES_ENDPOINTS}
-    username: ${ES_USERNAME:}
-    password: ${ES_PASSWORD:}
-    connect-timeout-ms: 1000
-    socket-timeout-ms: 3000
-    max-conn-total: 50
-    max-conn-per-route: 10
-```
+- 字段类型变更或新增字段，在已有索引写过数据后 **不会自动作用到历史索引**
+- 只有创建新索引后，新字段定义才会生效
 
-- 地址、账号、密码全部从环境变量或配置中心读取。
-- 明确连接超时、读超时、最大连接数。
-- 搜索不可用时必须有降级策略，不允许整个主链路被 ES 拖垮。
+## 写入接口
 
-## 索引规范
+### 异步批量写入
 
 ```text
-{系统}-{领域}-{环境}-v{版本}
-
-示例：
-wow-prompt-test-v1
-wow-workorder-product-v3
+POST http://{host}/index/{index}/type/info/bulk
+Header:
+  Content-Type: application/json
+  Authentication: {token}
+Body: JSON 数组
 ```
 
-- 索引 mapping 与 analyzer 必须版本化管理。
-- 索引变更禁止直接覆盖线上索引，优先 alias + reindex。
-- 搜索文档对象与 DB DO 分离，单独定义 `IndexDocument`。
+- 性能较好
+- 后端重启等异常场景下，可能丢少量数据
+- 适合日志、监控等允许少量丢失的链路
 
-## 数据同步模式
+### 同步批量写入
 
-- 主库写入成功后异步写 ES，默认最终一致。
-- 不要在控制器里同步写 ES。
-- 索引构建、重建、补数应通过 MQ / Job / Batch 执行。
+```text
+POST http://{host}/index/{index}/type/info/bulk/sync
+```
 
-## 查询与批量写入
+- 性能一般
+- 对单条数据都不能容忍丢失的场景优先使用
 
-- 简单检索：term / match / bool 查询。
-- 大批量写入：统一走 bulk API。
-- 分页优先 `search_after`，深分页避免直接 `from + size`。
-- 聚合查询必须限制 bucket 数量，避免打爆集群。
+### 写入规则
 
-## 降级策略
+- 请求头需要 `Authentication: {token}`
+- 请求体必须是 JSON 数组，即使只写一条也用数组
+- 建议每批 `1000 ~ 1500` 条
+- 若文档带 `id` 字段：
+  - 已存在则更新
+  - 不存在则插入
+- 若平台配置了 `routingKey`：
+  - `routingKey` 对应字段的值 **不能修改**
+- 不要并发更新同一个 `id`
 
-- 搜索失败时，可回退数据库精简查询或返回“稍后重试”。
-- 索引写入失败时，消息入重试队列或补偿任务。
-- 集群健康降到 yellow / red 的处理策略要写入 `interfaces.md`。
+## 删除接口
 
-## 监控与告警
+按主键删除：
 
-- 请求成功率与错误率
-- 查询 P95 / P99 延迟
-- bulk 失败条数
-- 索引积压量
-- 集群健康状态
-- 线程池拒绝数
+```text
+DELETE http://{host}/index/{index}/type/info/{id}
+Header:
+  Content-Type: application/json
+  Authentication: {token}
+```
+
+若索引配置了 `routingKey`，删除时必须带上 `routing` 参数：
+
+```text
+DELETE http://{host}/index/qk-test-xxx/type/info/15467?routing=yuuj0a-1nan-asd
+```
+
+批量删除走后台：主页 → 索引明细 → 批量删除 → 领导审批 → 平台执行。
+
+`id` 为空且无 `routingKey` 的清理场景：邮件通知 ES 平台运维人员并抄送双方领导，由平台 SRE 走变更后执行，不要私自绕过。
+
+## 文档要求
+
+- `index.md` 写明：
+  - 使用的是公司 ES 平台还是自管 ES 集群
+  - 索引前缀 / 索引名称归属
+  - 写入是走 `bulk` 还是 `bulk/sync`
+- `interfaces.md` 写清：
+  - `host`
+  - `index`
+  - `token` 来源
+  - 字段定义前置要求
+  - `id` / `routingKey` 规则
+  - 批量大小
+  - 删除规则
+  - 失败重试和补偿方案
+
+## 只有在以下场景才考虑原生 ES Client
+
+- 项目文档已明确这是 **自建或直连** 的 ES 集群
+- 服务不走公司 ES 平台 HTTP 网关
+- 已知集群主版本并确认客户端兼容性
+
+这类场景下，再按版本对齐：
+
+| 集群版本 | 客户端建议 |
+| ---- | ---- |
+| ES 7.x | `RestHighLevelClient` |
+| ES 8.x | `Elasticsearch Java API Client` |
+
+但这是 **次级路径**，不是公司平台默认路径。
+
+## 风险与降级
+
+- 搜索失败时要明确是：
+  - 返回空结果
+  - 回退数据库精简查询
+  - 提示稍后重试
+- 写入失败时要明确：
+  - 是否重试
+  - 是否补数
+  - 是否落补偿任务
 
 ## 检查清单
 
 | 检查项 | 要求 | 状态 |
 | ---- | ---- | ---- |
-| 版本对齐 | 客户端与集群主版本一致 | ⬜ |
-| 配置来源 | 环境变量或配置中心 | ⬜ |
-| 索引命名 | 版本化且可迁移 | ⬜ |
-| 同步链路 | 主库与 ES 最终一致策略明确 | ⬜ |
-| 降级 | 搜索失败有回退方案 | ⬜ |
+| 接入路径 | 已确认是公司 ES 平台还是自建 / 直连集群 | ⬜ |
+| 工单与权限 | 索引前缀、Token、平台权限已申请 | ⬜ |
+| 字段定义 | 写入前已在平台定义字段 | ⬜ |
+| 写入方式 | 已明确使用 `bulk` 还是 `bulk/sync` | ⬜ |
+| 路由规则 | `id`、`routingKey` 约束已写清 | ⬜ |
+| 文档 | `index.md` / `interfaces.md` 已同步更新 | ⬜ |

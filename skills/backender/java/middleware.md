@@ -8,6 +8,25 @@
 - 配置多数据源（DAL）
 - 使用公司内部组件（DSF、MQ、Redis 等）
 
+## 接入方式选择原则（最高优先）
+
+> 文档中 **未提供 SDK 的中间件，默认使用直连方式**（HTTP / 驱动 / 平台 API）；给出 SDK 的中间件，则 **仅在目标语言有官方 SDK 时** 按 SDK 接入，否则走直连。
+
+| 中间件 | 公司 SDK | Java 首选 | 其他语言 / 无 SDK 时 |
+| ---- | ---- | ---- | ---- |
+| DAL（数据库） | `com.ly.dal:dal-new`（Java 专属） | SDK | 使用各自数据库驱动直连（Python、Go 等），由 DBA 或配置中心给出连接串 |
+| Redis / 公司缓存 | `com.ly.base:tcwireless-jcomponent-cache`（Java） | SDK / 项目既有封装 | 走公司 Redis 申请 + 直连（使用语言自带客户端） |
+| 统一配置中心 | `com.ly.tcbase:configcenterclient 6.2+`（Java） | SDK | **HTTP 直连**：`http://tccomponent.17usoft.com/tcconfigcenter6/v7/...`，详见 `unified-config.md` |
+| TurboMQ | `com.ly.turbomq:turbomq-client`（Java） | SDK | **HTTP 直连**：`/turbomq-http/message` + 自建消费 HTTP 接口，详见 `turbomq.md` |
+| ES 平台 | **无官方 SDK**（网关即 HTTP） | **HTTP 直连** | **HTTP 直连**；仅在明确自建集群时才考虑 `RestHighLevelClient` / Java API Client |
+| Jean 发布部署 | **无 SDK** | MCP CLI + HTTP 直连 | MCP CLI + HTTP 直连，详见 `skills/jean-platform/SKILL.md` |
+
+判定顺序：
+
+1. 读取目标语言 → 检查该中间件是否提供**该语言**的官方 SDK（以公司文档为准）。
+2. 若无 → 直接使用该中间件文档中公开的 **HTTP / 协议级直连** 接入方式，不要主观引入第三方客户端。
+3. 若有 SDK 但项目现状已采用直连或其他封装 → 跟随现状，不强推替换。
+
 ## 二级 Skill 加载方式
 
 具体接入时，按影响面继续加载以下二级 Skill：
@@ -17,6 +36,7 @@
 - Redis / Redisson：`skills/backender/java/middleware/redis.md`
 - TurboMQ：`skills/backender/java/middleware/turbomq.md`
 - Elasticsearch：`skills/backender/java/middleware/elasticsearch.md`
+- 统一配置中心：`skills/backender/java/middleware/unified-config.md`
 
 - 如果需求只涉及某一个中间件，优先直接读对应子 Skill。
 - 如果需求横跨多个中间件或需要参考 wow 的整体目录组织，再读本文件。
@@ -427,11 +447,21 @@ public class FileStorageService {
 
 ## 七、统一配置中心
 
-### 配置中心获取
+> 详细接入（SDK / HTTP 直连 / 值优先级 / 与 DAL、cache 版本兼容）见 `skills/backender/java/middleware/unified-config.md`。
+
+### Java SDK（推荐）
+
+```xml
+<dependency>
+    <groupId>com.ly.tcbase</groupId>
+    <artifactId>configcenterclient</artifactId>
+    <version>6.2.0</version>
+</dependency>
+```
 
 ```java
 public class ConfigCenterUtil {
-    
+
     public static String get(String key) {
         try {
             return ConfigCenterClient.get(key);
@@ -440,7 +470,7 @@ public class ConfigCenterUtil {
             return null;
         }
     }
-    
+
     public static <T> T get(String key, Class<T> type) {
         try {
             String s = ConfigCenterClient.get(key);
@@ -454,6 +484,25 @@ public class ConfigCenterUtil {
     }
 }
 ```
+
+**升级兼容**：`configcenterclient 6.2.x` 与老版本 `DAL` / `cache` 组件可能冲突，最低需：`dal-new ≥ 3.5.3`、`cache ≥ 3.1.6`。
+
+### 非 Java / 无 SDK 场景（HTTP 直连）
+
+默认使用统一配置直连 HTTP API（与原则"未提供 SDK → 直连"一致）：
+
+```text
+# 单个 key
+GET  http://tccomponent.17usoft.com/tcconfigcenter6/v7/getspecifickeyvalue/{env}/{serverRoom}/{projectName}/{key}
+
+# 某环境全部 key
+GET  http://tccomponent.17usoft.com/tcconfigcenter6/v7/getconfiginfolist/{projectName}/{env}/{serverRoom}
+
+Header:
+  Authorization: Basic {token}
+```
+
+值优先级：当前环境当前机房 → 当前环境 default 机房 → 父环境同名机房 → 父环境 default 机房。
 
 ---
 
@@ -495,3 +544,5 @@ mq.server=mqnameserver.17usoft.com:9876;mqnameserverbak.17usoft.com:9876
 - `skills/backender/java/middleware/redis.md`
 - `skills/backender/java/middleware/turbomq.md`
 - `skills/backender/java/middleware/elasticsearch.md`
+- `skills/backender/java/middleware/unified-config.md`
+- `skills/jean-platform/SKILL.md`（发布部署）
