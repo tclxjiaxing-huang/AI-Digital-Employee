@@ -58,7 +58,7 @@
 以下动作默认视为 **升级迁移**，不得在普通需求中隐式进行：
 
 - JPA / Hibernate 切换到 MyBatis / MyBatis-Plus
-- `StringRedisTemplate` / Jedis / Lettuce 切换到 Redisson
+- 一套 Redis 客户端 / 公司缓存组件切换到另一套 Redis 接入方式
 - Flask / Django / 旧 FastAPI 方案切换为新框架或新生命周期模型
 - `database/sql` / `sqlx` 切换到 GORM，或反向切换
 - Spring Boot / Python / Go 主版本升级

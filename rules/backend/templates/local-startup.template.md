@@ -31,7 +31,14 @@
 | `DB_URL` | `[数据库连接串]` | `[qa 模式]` |
 | `REDIS_URL` | `[Redis 地址]` | `[按需]` |
 
-### 3.2 风险开关
+### 3.2 路径与权限前提
+
+- `[当前工作目录可读取]`
+- `[仓库根目录可进入]`
+- `[AGENTS.md / 构建文件 / 主配置文件 / manifest 可读取]`
+- `[若出现 Operation not permitted / Permission denied，直接判定为环境失败并停止启动]`
+
+### 3.3 风险开关
 
 - `[默认关闭消费者]`
 - `[默认关闭定时任务]`
@@ -99,11 +106,13 @@
 | `[health 失败]` | `[profile 错误]` | `[检查 APP_ENV]` |
 | `[DB 连通失败]` | `[QA 白名单或凭证问题]` | `[联系维护者 / 切只读模式]` |
 | `[consumer 误启动]` | `[缺省开关未关闭]` | `[设置 disable flags]` |
+| `[Operation not permitted / Permission denied]` | `[项目目录、配置文件或 IDE / Agent 缺少访问权限]` | `[修复目录权限、TCC / ACL 或切换到可读工作区后重试]` |
 
 ## 8. E2E 使用说明
 
 - 先读 `runtime-manifest.yaml`
 - 执行 `doctor`
+- 若 `doctor` 报路径不可读或权限不足，归类为环境失败并停止
 - 执行 `start`
 - 等待 readiness
 - 执行 `smoke`
@@ -114,6 +123,7 @@
 
 - [ ] 已选定正确 Runtime 模式
 - [ ] 已准备必需环境变量
+- [ ] 已确认仓库根目录、当前工作目录和关键启动文件可读取
 - [ ] 已确认 QA 依赖的只读 / 可写边界
 - [ ] 已关闭不必要的消费者、定时任务和补偿任务
 - [ ] 已跑通 readiness 与 smoke

@@ -8,6 +8,16 @@ service:
     file: "<pom.xml|build.gradle|pyproject.toml|go.mod>"
     field: "<java.version|requires-python|go>"
 
+workspace:
+  repoRoot: "<repo-root-or-service-root>"
+  cwdMustBeReadable: true
+  failOnPermissionDenied: true
+  requiredReadablePaths:
+    - "AGENTS.md"
+    - "<build-file>"
+    - "<main-config-file>"
+    - "runtime-manifest.yaml"
+
 defaults:
   mode: "local_isolated"
   startupTimeoutSeconds: 120
