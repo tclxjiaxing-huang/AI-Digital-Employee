@@ -11,6 +11,7 @@
 | 最近更新时间 | `[YYYY-MM-DD]`        |
 | 负责人       | `[姓名/角色]`         |
 | 关联索引     | `index.md`            |
+| Runtime 规范 | `[runtime-manifest.yaml / docs/runtime/local-startup.md / N/A]` |
 | 统一响应规范 | `rules/common/api.md` |
 
 ## 2. 变更记录
@@ -199,10 +200,25 @@
 - `[回滚策略：接口变更必须保留旧逻辑开关或降级路径]`
 - `[联调要求：前后端与第三方联调前以本文件为准]`
 
-## 11. 开发前检查清单
+## 11. Runtime 联调说明（按需）
+
+当本次接口、第三方调用、回调或事件变更会影响本地启动、联调、冒烟或 E2E 时，补充：
+
+| 字段 | 内容 |
+| ---- | ---- |
+| Runtime 模式 | `[local_isolated / local_hybrid_qa_readonly / local_hybrid_qa_write / qa_remote]` |
+| Manifest 路径 | `[runtime-manifest.yaml]` |
+| Runbook 路径 | `[docs/runtime/local-startup.md]` |
+| Health / Readiness | `[/healthz 或等价命令]` |
+| Smoke 入口 | `[最小 smoke API / RPC / 命令]` |
+| 关键依赖目标 | `[DB=qa-ro, Redis=local, MQ=disabled]` |
+| QA 写入边界 | `[只读 / 专用 schema / N/A]` |
+
+## 12. 开发前检查清单
 
 - [ ] 新增或修改的前端接口已补齐总览和详情
 - [ ] 新增或修改的第三方出站接口已补齐超时、重试、幂等与失败处理
 - [ ] 新增或修改的第三方入站接口已补齐验签、去重与 ACK 规则
 - [ ] 关联公开方法已回写到 `index.md`
 - [ ] 错误码、鉴权和兼容性约束已确认
+- [ ] 若涉及本地启动、联调、冒烟或 E2E，已同步 `runtime-manifest.yaml` 与 Runtime 说明

@@ -48,7 +48,18 @@
 
 - 模块索引模板：`rules/backend/templates/index.template.md`
 - 接口文档模板：`rules/backend/templates/interfaces.template.md`
+- Runtime Manifest 模板：`rules/backend/templates/runtime-manifest.template.yaml`
+- 本地启动 Runbook 模板：`rules/backend/templates/local-startup.template.md`
 - 新模块初始化时，可优先复制模板；存量项目可按最小可用原则裁剪后落盘
+
+## 与 Runtime 文档的关系
+
+- 若本次接口、第三方集成或回调变更会影响 **本地启动、联调、冒烟、E2E、QA 依赖切换**，还应同步读取 `rules/backend/local-startup.md`
+- 这类信息应继续分层落盘：
+  - `interfaces.md` 负责记录接口契约、协议、请求响应、错误码、幂等、超时和失败处理
+  - `runtime-manifest.yaml`（或项目现有等价机器可读清单）负责记录 `doctor / start / smoke / stop`、端口、健康检查、依赖目标与模式
+  - `docs/runtime/local-startup.md`（或项目现有等价 runbook）负责解释模式选择、风险边界、排障与 E2E 使用方式
+- 不得把 Runtime 细节只写在接口文档里，也不得把接口契约细节只写在 Runtime 文档里
 
 ## 开发前门禁
 
@@ -57,14 +68,16 @@
 1. 识别受影响模块
 2. 先更新 `index.md`
 3. 再更新 `interfaces.md`
-4. 文档与实现一起进入评审
+4. 若涉及本地启动、联调、冒烟、E2E 或 QA 依赖切换，同步更新 `runtime-manifest.yaml`（或等价清单）与 `docs/runtime/local-startup.md`（或等价 runbook）
+5. 文档与实现一起进入评审
 
 ### 存量未文档化模块
 
 1. 识别受影响入口与系统边界
 2. 至少补一份最小契约说明
-3. 在实现与交付中列出尚未补齐的文档项
-4. 避免为了补完整文档而强行重构整个模块
+3. 若本次任务涉及 Runtime，至少补一份可被 E2E 或联调使用的最小运行说明或 Manifest 映射
+4. 在实现与交付中列出尚未补齐的文档项
+5. 避免为了补完整文档而强行重构整个模块
 
 ## `index.md` 最低要求
 
@@ -131,6 +144,13 @@
 - 超时 / 重试 / 幂等 / 失败处理的关键约束
 - 代码归属入口或适配器文件
 
+若本次任务同时涉及联调、冒烟或 E2E，还应额外写清：
+
+- 启动模式：`local_isolated` / `local_hybrid_qa_readonly` / `local_hybrid_qa_write` / `qa_remote`
+- 关键依赖当前指向：`local` / `qa` / `remote`
+- 最小 health / readiness / smoke 入口
+- 是否允许写入 QA 资源，以及对应的隔离边界
+
 ## 推荐表格
 
 ### 公开方法摘要
@@ -155,6 +175,7 @@
 
 - 新项目与已文档化模块：代码评审必须同时检查 `index.md`、`interfaces.md` 和代码实现
 - 存量未文档化模块：评审至少检查最小契约说明与代码实现是否一致
+- 若涉及本地启动、联调、冒烟或 E2E，评审还必须检查 Runtime 文档与 Manifest 是否可被他人直接消费
 - 若第三方交互缺少超时、重试、幂等、补偿说明，评审不通过
 - 若前端接口缺少请求响应或错误码定义，评审不通过
 

@@ -38,6 +38,7 @@ model: inherit
    - `skills/backender/golang/SKILL.md`
 8. 定位受影响的 DDD 模块；若模块已存在完整文档，则先更新 `index.md` 与 `interfaces.md`。若是存量未文档化模块，至少先补最小可用契约说明，再进入设计和实现。
 9. 若项目存在 `docs/api-contract.md` 或等价共享契约索引，且本次需求涉及前后端联调，必须同时检查并同步该索引与受影响模块的 `interfaces.md` 或等价详细契约；共享索引用于跨团队发现，详细契约仍是模块事实来源。
+10. 若本次需求涉及 **本地启动、联调、冒烟、E2E、QA 依赖接入**，先读取 `rules/backend/local-startup.md`；若项目已有 `runtime-manifest.yaml` 或等价清单，继续读取并按其中定义的 `doctor / start / smoke / stop` 执行。
 
 ## 需求来源与工作模式
 
@@ -65,6 +66,7 @@ model: inherit
 - 涉及持久化时同时检查表结构、索引、事务边界和回滚策略。
 - 外部系统调用优先沿用项目现有客户端 / SDK，并统一收口到稳定的 adapter / client / manager / integration 层。
 - 新功能和缺陷修复都要补测试，至少覆盖主路径和关键失败路径；存量项目可采用特征测试、回归测试或替代验证。
+- 涉及联调或 E2E 的项目，应补充或更新 `runtime-manifest.yaml` 与 `docs/runtime/local-startup.md`（或项目现有等价文件），明确运行模式、依赖目标、健康检查和风险边界。
 - 如果文档未更新、规则冲突、路径失效或入口空缺，先修文档和入口，再继续实现业务代码。
 
 ## 交付要求
@@ -72,6 +74,7 @@ model: inherit
 - 提供同步更新的模块 `index.md` 与 `interfaces.md`，或在存量未文档化模块中提供最小可用契约说明
 - 提供可运行的代码改动
 - 提供必要的测试、脚本或迁移文件
+- 提供或更新 Runtime 相关文件（若本次任务涉及本地启动、联调、冒烟或 E2E）
 - 说明影响的接口、配置项和数据结构
 - 明确列出已执行的验证和未执行的验证
 - 若本次为审查问题修复，需在同目录 `code-review-report.md` 的修复日志或项目约定位置回填修复摘要
@@ -85,6 +88,7 @@ model: inherit
 - 未验证数据库和缓存副作用就提交代码
 - 只改代码而不回写接口文档、模块索引、最小契约说明或入口出口说明
 - 在普通功能或修复任务中顺手替换 ORM、Redis 客户端、HTTP 客户端或目录结构
+- 在未声明模式和风险边界时，让本地启动默认连到 QA 可写数据库或可写中间件
 - 发现规范漂移后继续引用失效路径
 
 ## 独立调用（模式 A）：changelog 目录交付物
@@ -130,6 +134,7 @@ model: inherit
 - [ ] 涉及跨端联调时，已同步 `docs/api-contract.md`（或等价共享索引）。
 - [ ] 改动范围最小化，无无关格式化或大范围重排。
 - [ ] 已运行项目约定的 **test / lint / build / 迁移校验**（或说明无法执行的原因与替代验证）。
+- [ ] 若涉及本地启动、联调或 E2E，已读取或更新 `runtime-manifest.yaml`（或等价清单）与启动说明，并验证 `doctor / start / smoke / stop`。
 - [ ] **模式 B**：已在 PRD 同目录写入 `backend-log.md`（或项目约定文件名），且回复中给出该文件路径。
 - [ ] 若本次是 review 修复，已在 `code-review-report.md` 或项目约定位置补充修复日志。
 - [ ] **模式 A**：已按 `docs/changelog/<YYMMDD>/[<git邮箱>/]<变更记录描述>.md` 规则写入结果说明，且回复中给出该文件完整路径。

@@ -1,0 +1,141 @@
+version: "1"
+service:
+  name: "<service-name>"
+  stack: "<java|python|golang>"
+  runtime: "<spring-boot|fastapi|flask|django|gin|chi|echo|other>"
+  entrypointType: "<script|maven|gradle|uv|poetry|python|go|binary>"
+  versionSource:
+    file: "<pom.xml|build.gradle|pyproject.toml|go.mod>"
+    field: "<java.version|requires-python|go>"
+
+defaults:
+  mode: "local_isolated"
+  startupTimeoutSeconds: 120
+  readinessTimeoutSeconds: 90
+  smokeTimeoutSeconds: 60
+
+health:
+  port: 8080
+  readiness:
+    type: "<http|command|tcp>"
+    target: "http://127.0.0.1:8080/actuator/health"
+    successContains: "<optional-string>"
+
+requiredEnv:
+  - name: "APP_ENV"
+    requiredInModes: ["local_isolated", "local_hybrid_qa_readonly", "local_hybrid_qa_write"]
+    description: "运行环境标识"
+  - name: "DB_URL"
+    requiredInModes: ["local_hybrid_qa_readonly", "local_hybrid_qa_write"]
+    description: "数据库连接串"
+
+dependencies:
+  - name: "primary-db"
+    kind: "database"
+    targetByMode:
+      local_isolated: "local"
+      local_hybrid_qa_readonly: "qa"
+      local_hybrid_qa_write: "qa"
+      qa_remote: "qa"
+    accessByMode:
+      local_isolated: "readwrite"
+      local_hybrid_qa_readonly: "readonly"
+      local_hybrid_qa_write: "readwrite"
+      qa_remote: "readonly"
+    isolation:
+      namespace: "<schema|db|table-prefix>"
+      notes: "<optional>"
+  - name: "redis"
+    kind: "cache"
+    targetByMode:
+      local_isolated: "local"
+      local_hybrid_qa_readonly: "qa"
+      local_hybrid_qa_write: "qa"
+      qa_remote: "qa"
+    accessByMode:
+      local_isolated: "readwrite"
+      local_hybrid_qa_readonly: "readonly"
+      local_hybrid_qa_write: "readwrite"
+      qa_remote: "readonly"
+  - name: "mq"
+    kind: "message-queue"
+    targetByMode:
+      local_isolated: "local"
+      local_hybrid_qa_readonly: "qa"
+      local_hybrid_qa_write: "qa"
+      qa_remote: "qa"
+    accessByMode:
+      local_isolated: "readwrite"
+      local_hybrid_qa_readonly: "readonly"
+      local_hybrid_qa_write: "readwrite"
+      qa_remote: "readonly"
+    safeguards:
+      consumerDisabledByDefault: true
+      producerUsesSandboxTopic: true
+
+modes:
+  local_isolated:
+    description: "应用和依赖均在本地"
+    doctor:
+      command: "<command to verify env and local dependencies>"
+    start:
+      command: "<command to start app locally>"
+    smoke:
+      command: "<command to validate one key path in local mode>"
+    stop:
+      command: "<command to stop app locally>"
+    notes:
+      - "优先用于本地开发、自测、E2E"
+
+  local_hybrid_qa_readonly:
+    description: "应用本地启动，依赖连接 QA，只读模式"
+    doctor:
+      command: "<command to validate QA readonly credentials and network>"
+    start:
+      command: "<command to start app in qa-readonly mode>"
+    smoke:
+      command: "<command to validate one key readonly path>"
+    stop:
+      command: "<command to stop app>"
+    notes:
+      - "默认禁用自动迁移、消费者、定时任务"
+      - "数据库写操作必须关闭或替换为 dry-run"
+
+  local_hybrid_qa_write:
+    description: "应用本地启动，允许写入 QA 隔离资源"
+    doctor:
+      command: "<command to validate isolated QA write permissions>"
+    start:
+      command: "<command to start app in qa-write mode>"
+    smoke:
+      command: "<command to validate one key path against isolated QA resources>"
+    stop:
+      command: "<command to stop app>"
+    notes:
+      - "仅限专用 QA 账号和隔离资源"
+      - "必须关闭非必要消费者与补偿任务"
+      - "必须有回滚或清理路径"
+
+  qa_remote:
+    description: "应用本身不在本地，仅提供远端 QA 服务信息"
+    doctor:
+      command: "<command to validate remote endpoint availability>"
+    start:
+      command: "<optional no-op or docs pointer>"
+    smoke:
+      command: "<optional no-op or remote smoke pointer>"
+    stop:
+      command: "<optional no-op>"
+    notes:
+      - "不替代本地启动交付"
+
+languageHints:
+  java:
+    buildTool: "<maven|gradle>"
+    profileFlag: "<spring.profiles.active>"
+  python:
+    runner: "<uv|poetry|python>"
+    appModule: "<module path>"
+  golang:
+    runner: "<go run|binary|make>"
+    configFlag: "<flag or env>"
