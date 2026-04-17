@@ -1,6 +1,6 @@
 # Python PostgreSQL 接入与迁移规范
 
-适用于 Python 后端服务通过 SQLAlchemy 2.x、asyncpg 与 Alembic 接入 PostgreSQL。
+适用于 Python 后端服务通过 SQLAlchemy、`psycopg` / `asyncpg` 与 Alembic 接入 PostgreSQL。若项目已使用 Django ORM、SQLAlchemy 1.4 或 psycopg 直连，普通功能开发应优先沿用现状。
 
 ## 何时使用
 
@@ -18,8 +18,8 @@
 
 | 组件 | 推荐 | 说明 |
 | ---- | ---- | ---- |
-| 驱动 | `asyncpg` | FastAPI / asyncio 场景优先 |
-| ORM | SQLAlchemy 2.x | 同步/异步统一 ORM |
+| 驱动 | `asyncpg` | FastAPI / asyncio 场景优先；同步场景可沿用 `psycopg` |
+| ORM | SQLAlchemy 2.x | 新模块默认；存量模块可沿用当前 ORM 版本 |
 | 迁移 | Alembic 1.13.x | Python 项目默认迁移工具 |
 | 连接池 | SQLAlchemy 内置池 | 显式声明容量、回收与健康检查 |
 

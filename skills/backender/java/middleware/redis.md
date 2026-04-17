@@ -8,10 +8,11 @@
 - 接入 Redis 集群或单节点
 - 需要统一 Redis key 规范与失败降级策略
 
-## 硬约束
+## 适用策略
 
-- 统一使用 `RedissonClient`。
-- 禁止新增 `StringRedisTemplate`。
+- **新模块默认**：可优先统一到 `RedissonClient`。
+- **存量维护**：若模块已稳定使用 `StringRedisTemplate`、Lettuce 或项目自研封装，普通功能开发默认跟随现状，不强制切换客户端。
+- **迁移单列**：Redis 客户端替换应作为显式迁移任务处理。
 - Redis 配置从环境变量或配置中心加载，禁止硬编码密码与地址。
 
 ## 配置示例
@@ -105,7 +106,7 @@ wow:user:ratelimit:10001
 
 | 检查项 | 要求 | 状态 |
 | ---- | ---- | ---- |
-| 客户端 | 使用 RedissonClient | ⬜ |
+| 客户端 | 新模块可使用 RedissonClient；存量模块沿用现有客户端 | ⬜ |
 | 配置来源 | 环境变量或配置中心 | ⬜ |
 | Key 规范 | 系统/模块前缀齐全 | ⬜ |
 | TTL | 已显式设置 | ⬜ |

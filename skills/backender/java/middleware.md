@@ -1,6 +1,6 @@
 # 公司内部 Java 中间件接入规范
 
-基于现有仓库规范沉淀的 代码 风格接入总览，涵盖公司内部组件和数据源的配置使用。本文件用于统一约束与目录示例。
+基于现有仓库规范沉淀的公司 Java 中间件接入总览，涵盖内部组件与数据源的配置使用。本文件主要服务于 **采用公司 Java 中间件栈的新项目或新模块**；存量模块若已有稳定基础设施封装，普通功能开发应优先沿用现状。
 
 ## 何时使用
 
@@ -71,7 +71,7 @@
     <version>${dsf.version}</version>
 </dependency>
 
-<!-- MyBatis-Plus ORM（公司禁止使用 JPA） -->
+<!-- MyBatis-Plus ORM（新模块默认组合；存量模块可沿用现有持久化栈） -->
 <dependency>
     <groupId>com.baomidou</groupId>
     <artifactId>mybatis-plus-boot-starter</artifactId>
@@ -92,7 +92,7 @@
     <version>${druid.version}</version>
 </dependency>
 
-<!-- Redisson Redis 客户端（必须使用，禁止 StringRedisTemplate） -->
+<!-- Redisson Redis 客户端（新模块默认组合；存量模块可沿用现有 Redis 客户端） -->
 <dependency>
     <groupId>org.redisson</groupId>
     <artifactId>redisson-spring-boot-starter</artifactId>
@@ -481,7 +481,7 @@ mq.server=mqnameserver.17usoft.com:9876;mqnameserverbak.17usoft.com:9876
 | 检查项 | 说明 | 状态 |
 | --- | --- | --- |
 | DAL 多数据源 | 配置主库/备库/只读库 | ⬜ |
-| Redisson | 使用 RedissonClient（非 StringRedisTemplate） | ⬜ |
+| Redisson | 新模块可使用 RedissonClient；存量模块沿用现有 Redis 客户端 | ⬜ |
 | MyBatis-Plus | Mapper XML 按数据源分类放置 | ⬜ |
 | TurboMQ | 消费组配置正确 | ⬜ |
 | DSF | 服务注册和调用配置 | ⬜ |

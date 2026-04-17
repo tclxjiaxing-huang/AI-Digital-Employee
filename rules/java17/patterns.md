@@ -1,8 +1,10 @@
-# Java 模式
+# Java 17 模式
 
-> 本文件继承 [../common/patterns.md](../common/patterns.md)，包含 Java 特定设计模式。
+> 本文件继承 [../common/patterns.md](../common/patterns.md)，包含 **Java 17+** 常见设计模式。项目结构与代码片段按现代 Java 组合展开，但存量模块仍应优先遵循现有分层和依赖方式。
 
 ## 项目结构
+
+> 以下结构示例更适合作为 **新项目 / 新模块模板**；存量项目优先沿用现有目录布局。
 
 ```text
 src/
@@ -45,24 +47,6 @@ public interface OrderRepository {
 
 ```java
 // Java 17 — record 作为 DTO
-public class OrderService {
-    private final OrderRepository orderRepository;
-    private final PaymentGateway paymentGateway;
-
-    public OrderService(OrderRepository orderRepository, PaymentGateway paymentGateway) {
-        this.orderRepository = orderRepository;
-        this.paymentGateway = paymentGateway;
-    }
-
-    public OrderSummary placeOrder(CreateOrderRequest request) {
-        Order order = Order.from(request);
-        paymentGateway.charge(order.total());
-        Order saved = orderRepository.save(order);
-        return OrderSummary.from(saved);
-    }
-}
-
-// Java 8 — class 作为 DTO
 public class OrderService {
     private final OrderRepository orderRepository;
     private final PaymentGateway paymentGateway;
@@ -194,7 +178,7 @@ public class ApiResponse<T> {
 
 ## Redis（Redisson）
 
-> 必须使用 Redisson，禁止 StringRedisTemplate。
+> 新模块可优先使用 Redisson；存量模块若已稳定使用 `StringRedisTemplate` 或其他既有客户端，普通功能开发默认跟随现状，客户端替换需单独作为迁移任务处理。
 
 ```java
 @Bean

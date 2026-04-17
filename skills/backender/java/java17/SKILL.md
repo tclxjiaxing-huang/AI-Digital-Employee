@@ -16,26 +16,30 @@
 - 将现有服务升级到 Java 17+
 - 在已确认的 Java 17 公司栈内进行开发
 
-## 技术栈硬约束
+## 技术栈基线
 
 | 组件         | 版本   | 说明                                           |
 | ------------ | ------ | ---------------------------------------------- |
 | Java         | 17     | 主要版本                                       |
-| Spring Boot  | 3.2.x  | 核心框架                                       |
-| MyBatis-Plus | 3.5.7  | **ORM 框架，禁止使用 Spring Data JPA**         |
+| Spring Boot  | 3.2.x  | 新项目默认核心框架                             |
+| MyBatis-Plus | 3.5.7  | 新项目默认 ORM；存量模块可沿用现有持久化栈     |
 | Druid        | 1.2.16 | 数据库连接池                                   |
-| Redisson     | 3.24.3 | **Redis 客户端，禁止使用 StringRedisTemplate** |
+| Redisson     | 3.24.3 | 新项目默认 Redis 客户端；存量模块可沿用现状    |
 | DAL          | 3.6.6  | 多数据源访问层                                 |
 | TurboMQ      | 4.2.5  | 公司内部消息队列                               |
 | Jackson      | 2.16.x | JSON 处理                                      |
 | Lombok       | 1.18.x | 简化代码                                       |
 | MapStruct    | 1.5.x  | 对象映射                                       |
 
+> 除 Java / Spring Boot 主版本约束外，上表中的 ORM、Redis 与中间件组合作为 **新项目默认组合** 或标准化参考。存量模块若已稳定使用 JPA、JdbcTemplate、`StringRedisTemplate` 或项目自研封装，普通功能开发应优先跟随现状。
+
 ---
 
 ## 一、项目结构
 
 ### 标准目录结构
+
+> 以下目录与依赖为 **新项目默认模板**。存量项目若已有稳定结构，普通功能开发应优先跟随现状，不强制整体搬迁。
 
 ```text
 src/main/java/com/company/project/
@@ -65,6 +69,8 @@ src/main/java/com/company/project/
 
 ### Maven 依赖
 
+> 以下依赖块用于新项目初始化或显式标准化场景。存量模块继续沿用已有 starter、JPA、Redis 客户端或公司基础库时，不要求为了一个普通需求整体替换。
+
 ```xml
 <parent>
     <groupId>org.springframework.boot</groupId>
@@ -93,7 +99,7 @@ src/main/java/com/company/project/
         <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
 
-    <!-- MyBatis-Plus（禁止使用 JPA） -->
+    <!-- MyBatis-Plus（仅当当前模块采用该持久化方案时引入） -->
     <dependency>
         <groupId>com.baomidou</groupId>
         <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
@@ -107,7 +113,7 @@ src/main/java/com/company/project/
         <version>${druid.version}</version>
     </dependency>
 
-    <!-- Redisson（禁止 StringRedisTemplate） -->
+    <!-- Redisson（仅当当前模块采用该 Redis 客户端时引入） -->
     <dependency>
         <groupId>org.redisson</groupId>
         <artifactId>redisson-spring-boot-starter</artifactId>
@@ -132,7 +138,9 @@ src/main/java/com/company/project/
 
 ---
 
-## 二、MyBatis-Plus 全流程规范
+## 二、MyBatis-Plus 模块规范
+
+> 本节仅适用于 **当前模块采用 MyBatis / MyBatis-Plus** 的场景，或新建标准化子模块时参考。若存量模块已使用 JPA / Hibernate / JdbcTemplate，应沿用现有映射方式和仓储模型。
 
 ### 2.1 实体类定义（DO）
 
@@ -238,7 +246,7 @@ public class MyBatisPlusConfig {
 核心要点：
 
 - 使用 `RBucket` 缓存、`RLock` 分布式锁、`RRateLimiter` 限流
-- 禁止 `StringRedisTemplate`
+- 存量模块优先沿用现有 Redis 客户端；新模块可收敛到 `RedissonClient`
 - 配置见 `skills/backender/java/middleware/redis.md`
 
 ---
@@ -539,11 +547,11 @@ public record Failure<T>(ErrorCode code, String message) implements ApiResult<T>
 | ----------------- | -------------------------------------------------- | ---- |
 | Java 17           | 使用 record、var、pattern matching 等新特性        | ⬜   |
 | Spring Boot 3.2.x | 使用 Spring Boot 3 starter，注意 Jakarta EE 迁移   | ⬜   |
-| MyBatis-Plus      | mybatis-plus-spring-boot3-starter，禁止 JPA        | ⬜   |
-| Redisson          | 禁止 StringRedisTemplate                           | ⬜   |
+| MyBatis-Plus      | 仅在当前模块采用 MyBatis-Plus 时检查               | ⬜   |
+| Redisson          | 沿用模块现有 Redis 方案；新模块可收敛到 Redisson   | ⬜   |
 | 构造器注入        | 推荐 `@RequiredArgsConstructor`，避免 `@Autowired` | ⬜   |
 | DTO 使用 record   | request/response 优先 record，DO 仍用 class        | ⬜   |
-| BaseDO            | 实体必须继承 BaseDO                                | ⬜   |
+| BaseDO            | 仅 MyBatis-Plus 实体检查                           | ⬜   |
 | 统一响应          | Result record 封装                                 | ⬜   |
 | 全局异常          | GlobalExceptionHandler                             | ⬜   |
 | var 使用          | 类型明显处使用 var 简化                            | ⬜   |

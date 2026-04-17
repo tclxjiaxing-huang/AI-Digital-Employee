@@ -1,6 +1,6 @@
-# Java 模式
+# Java 8 模式
 
-> 本文件继承 [../common/patterns.md](../common/patterns.md)，包含 Java 特定设计模式。
+> 本文件继承 [../common/patterns.md](../common/patterns.md)，包含 **Java 8 / 11** 常见设计模式。示例按 Java 8 兼容写法展开，不要求存量项目为套模板而调整既有分层。
 
 ## Repository 模式
 
@@ -20,24 +20,6 @@ public interface OrderRepository {
 业务逻辑在 service 类中；保持 controllers 和 repositories 精简：
 
 ```java
-// Java 17 — record 作为 DTO
-public class OrderService {
-    private final OrderRepository orderRepository;
-    private final PaymentGateway paymentGateway;
-
-    public OrderService(OrderRepository orderRepository, PaymentGateway paymentGateway) {
-        this.orderRepository = orderRepository;
-        this.paymentGateway = paymentGateway;
-    }
-
-    public OrderSummary placeOrder(CreateOrderRequest request) {
-        Order order = Order.from(request);
-        paymentGateway.charge(order.total());
-        Order saved = orderRepository.save(order);
-        return OrderSummary.from(saved);
-    }
-}
-
 // Java 8 — class 作为 DTO
 public class OrderService {
     private final OrderRepository orderRepository;
@@ -77,25 +59,6 @@ public class NotificationService {
 用于具有许多可选参数的对象：
 
 ```java
-// Java 17
-public record SearchCriteria(
-    String query,
-    int page,
-    int size,
-    String sortBy
-) {
-    public SearchCriteria {
-        if (page < 0) page = 0;
-        if (size <= 0) size = 20;
-        if (query == null) query = "";
-        if (sortBy == null) sortBy = "id";
-    }
-
-    public static SearchCriteria of(String query) {
-        return new SearchCriteria(query, 0, 20, "id");
-    }
-}
-
 // Java 8 — 传统 Builder
 public class SearchCriteria {
     private final String query;
@@ -132,16 +95,6 @@ public class SearchCriteria {
 一致的 API 响应：
 
 ```java
-// Java 17 — record
-public record ApiResponse<T>(boolean success, T data, String error) {
-    public static <T> ApiResponse<T> ok(T data) {
-        return new ApiResponse<>(true, data, null);
-    }
-    public static <T> ApiResponse<T> error(String message) {
-        return new ApiResponse<>(false, null, message);
-    }
-}
-
 // Java 8 — class
 public class ApiResponse<T> {
     private final boolean success;

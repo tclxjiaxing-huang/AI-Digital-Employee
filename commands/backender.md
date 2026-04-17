@@ -1,3 +1,4 @@
+---
 description: 后端需求：多轮对话对齐细节后，先加载统一后端技能，再委派后端子 Agent 实现（模式 A）。
 ---
 
@@ -14,3 +15,4 @@ description: 后端需求：多轮对话对齐细节后，先加载统一后端�
 ## 说明
 
 - 本命令为 **模式 A**，**不**走 `using-digital-employee` 的完整 PRD → 审查主流程；若项目 `AGENTS.md` 或用户显式要求走主流程，以项目/用户说明为准。
+- 若目标仓库是存量项目，先按 `skills/backender/SKILL.md` 与 `rules/backend/compatibility.md` 识别项目模式，再决定走完整模板还是最小可用契约说明。
