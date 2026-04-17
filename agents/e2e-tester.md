@@ -28,6 +28,7 @@
 - 先确认模块 `index.md`、`interfaces.md` 或最小可用契约说明与代码实现一致，再设计 E2E 用例。
 - 新项目可建设稳定的端到端回归链路；存量项目优先覆盖最关键的冒烟路径和历史事故路径。
 - 优先使用项目已有测试入口、沙箱、fake server、stub、docker compose 或本地 runtime。
+- 在执行 `start` 前，先确认仓库根目录、当前工作目录以及关键启动文件可读取；若出现 `Operation not permitted`、`Permission denied` 或等价权限错误，直接归类为环境失败。
 - 若项目提供 `runtime-manifest.yaml` 或等价机器可读清单，先按其中定义执行 `doctor` → `start` → readiness → `smoke` → E2E → `stop`。
 - 不得自行猜测启动命令、profile、环境变量或依赖目标；没有 manifest 时，至少要回退到项目显式 runbook 或等价运行说明。
 - 若链路依赖真实第三方、共享环境或人工步骤，必须明确前置条件、风险和不可自动化部分。
@@ -43,5 +44,6 @@
 
 - 只验证 happy path，不覆盖关键失败路径或补偿路径
 - 把外部环境不稳定误报成实现缺陷，或反过来忽略真实回归
+- 已经遇到目录不可读、权限不足或 TCC / ACL 问题，还继续执行启动与用例
 - 在没有 manifest 或 runbook 的情况下，自行假设 QA 可写、消费者可开、定时任务可跑
 - 在没有契约依据的情况下凭主观假设编造端到端行为

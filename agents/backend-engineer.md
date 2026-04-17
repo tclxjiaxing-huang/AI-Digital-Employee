@@ -39,6 +39,7 @@ model: inherit
 8. 定位受影响的 DDD 模块；若模块已存在完整文档，则先更新 `index.md` 与 `interfaces.md`。若是存量未文档化模块，至少先补最小可用契约说明，再进入设计和实现。
 9. 若项目存在 `docs/api-contract.md` 或等价共享契约索引，且本次需求涉及前后端联调，必须同时检查并同步该索引与受影响模块的 `interfaces.md` 或等价详细契约；共享索引用于跨团队发现，详细契约仍是模块事实来源。
 10. 若本次需求涉及 **本地启动、联调、冒烟、E2E、QA 依赖接入**，先读取 `rules/backend/local-startup.md`；若项目已有 `runtime-manifest.yaml` 或等价清单，继续读取并按其中定义的 `doctor / start / smoke / stop` 执行。
+11. 若涉及 Runtime，在尝试 `doctor` 或 `start` 前，先确认仓库根目录、当前工作目录以及关键启动文件可读取；若出现 `Operation not permitted`、`Permission denied` 或等价权限错误，先报告环境阻塞，不继续执行启动。
 
 ## 需求来源与工作模式
 
@@ -68,6 +69,7 @@ model: inherit
 - 新功能和缺陷修复都要补测试，至少覆盖主路径和关键失败路径；存量项目可采用特征测试、回归测试或替代验证。
 - 涉及联调或 E2E 的项目，应补充或更新 `runtime-manifest.yaml` 与 `docs/runtime/local-startup.md`（或项目现有等价文件），明确运行模式、依赖目标、健康检查和风险边界。
 - 如果文档未更新、规则冲突、路径失效或入口空缺，先修文档和入口，再继续实现业务代码。
+- 若项目目录、配置文件或启动入口本身不可读，把它归类为环境阻塞或工作区权限问题，而不是实现缺陷。
 
 ## 交付要求
 
@@ -135,6 +137,7 @@ model: inherit
 - [ ] 改动范围最小化，无无关格式化或大范围重排。
 - [ ] 已运行项目约定的 **test / lint / build / 迁移校验**（或说明无法执行的原因与替代验证）。
 - [ ] 若涉及本地启动、联调或 E2E，已读取或更新 `runtime-manifest.yaml`（或等价清单）与启动说明，并验证 `doctor / start / smoke / stop`。
+- [ ] 若涉及 Runtime，已确认仓库根目录、当前工作目录和关键启动文件可读取；权限问题已明确归类为环境阻塞。
 - [ ] **模式 B**：已在 PRD 同目录写入 `backend-log.md`（或项目约定文件名），且回复中给出该文件路径。
 - [ ] 若本次是 review 修复，已在 `code-review-report.md` 或项目约定位置补充修复日志。
 - [ ] **模式 A**：已按 `docs/changelog/<YYMMDD>/[<git邮箱>/]<变更记录描述>.md` 规则写入结果说明，且回复中给出该文件完整路径。
