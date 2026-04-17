@@ -96,7 +96,7 @@ grep -E "sourceCompatibility|targetCompatibility|java" build.gradle | head -5
 
 ### 存量维护
 
-- 若模块已稳定使用 JPA、JdbcTemplate、MyBatis、MyBatis-Plus、`StringRedisTemplate`、Redisson、Feign、RestTemplate、WebClient 等，普通功能开发默认 **跟随现状**
+- 若模块已稳定使用 JPA、JdbcTemplate、MyBatis、MyBatis-Plus、公司缓存组件、`StringRedisTemplate`、Redisson、Feign、RestTemplate、WebClient 等，普通功能开发默认 **跟随现状**
 - 不在普通需求中强推换 ORM、换 Redis 客户端或整库 Jakarta 迁移
 - 允许在模块边界增加适配器或封装层，帮助后续治理，但不得隐式重写整模块
 
@@ -105,7 +105,7 @@ grep -E "sourceCompatibility|targetCompatibility|java" build.gradle | head -5
 以下动作默认属于显式迁移任务：
 
 - Spring Data JPA / Hibernate 切换到 MyBatis / MyBatis-Plus
-- `StringRedisTemplate` / Jedis / Lettuce 切换到 Redisson
+- 一套 Redis 客户端 / 公司缓存组件切换到另一套 Redis 接入方式
 - Spring Boot 2.x 升级到 3.x
 - Java 8/11 升级到 17+
 

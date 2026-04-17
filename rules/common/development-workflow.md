@@ -28,6 +28,7 @@
    - 先按 `rules/backend/local-startup.md` 判断当前属于 `local_isolated`、`local_hybrid_qa_readonly`、`local_hybrid_qa_write` 还是 `qa_remote`
    - 若项目已有 `runtime-manifest.yaml` 或等价机器可读文件，先检查其中的 `doctor / start / smoke / stop` 是否仍与本次变更一致
    - 若项目尚无 Runtime 清单，至少补充最小可用的 `runtime-manifest.yaml` 映射或项目约定的等价入口，并提供 `docs/runtime/local-startup.md` 或等价运行说明
+   - 先确认仓库根目录、当前工作目录和关键启动文件可读取；若出现 `Operation not permitted`、`Permission denied` 或等价权限错误，先归类为环境阻塞，再处理权限或工作区问题
    - 涉及 QA 依赖时，默认按只读处理；允许写 QA 必须显式声明隔离资源、风险边界和回滚方式
 
 4. **TDD 方法**

@@ -97,6 +97,9 @@
 | Go 主库 | PostgreSQL | 默认 OLTP 主库 |
 | 缓存 | Redis | 另见各语言 Redis 规范 |
 
+- Java 多数据源 / 读写分离若使用公司基础设施，优先参考 `DAL` 文档；`DAL` 仅适用于 Java。
+- Python、Go 等未提供 `DAL` SDK 的语言，默认使用各自驱动、ORM 或项目既有直连方案。
+
 **本轮不扩展**：MongoDB、跨语言 Elasticsearch 统一规范。
 
 ## 六、连接池治理原则
