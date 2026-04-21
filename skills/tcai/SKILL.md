@@ -2,7 +2,7 @@
 name: tcai
 description: >-
   AI 数字员工启动边界：在用户使用 /tcai 或准备按数字员工规范交付前，判定当前项目是否已具备 init-project 产物；缺失则先执行 init-project。
-  用户显式使用 /tcai 时，必须走标准数字员工主流程（不因需求体量小而省略环节）；不重复主流程细节；端到端步骤见 skills/using-digital-employee/SKILL.md。
+  用户显式使用 /tcai 且需编码时：须先通过 Cursor Task 委派子 Agent 落盘 PRD/实现/审查，主会话禁止代写；端到端步骤与工具约定见 skills/using-digital-employee/SKILL.md。
 ---
 
 # 技能概述
@@ -33,6 +33,16 @@ description: >-
 1. 主会话在完成本技能 **启动就绪判定**（及必要时 `init-project`）后，须 **Read 并遵循** `skills/using-digital-employee/SKILL.md`。
 2. 对 **需要变更业务仓库**（编码类）的诉求：须按该技能 **主会话步骤 1～8**（或该项目 `AGENTS.md` 约定的等价链路）完整执行，**不得**因体量小省略澄清对齐、PRD、契约、审查、提交等环节。
 3. 若用户 **另行** 在同一会话中对某一环节作出 **显式** 声明（例如项目规范允许的「跳过 PRD」），仍按 `using-digital-employee` 文首 **指令优先级** 处理；**未** 作此类声明时，默认 **不得** 因体量小而跳过主流程步骤。
+4. **委派硬门槛（主会话禁止代写；须先 Task 委派）**  
+   判定为 **需编码** 时，主会话 **不得** 在同一任务中 **自行创建或覆盖** 下列产物以代替子 Agent——须 **先通过 Cursor `Task` 工具** 委派对应子 Agent（`subagent_type` 与插件 `agents/*.md` 中 YAML `name` 一致，见 `skills/using-digital-employee/SKILL.md`「工具级实现」）：  
+   - `docs/PRD/**/PRD.md`（仅由 **`product-manager`** 子 Agent 写入）；  
+   - 业务源码、测试及与实现强相关的配置（仅由 **`frontend-engineer`** / **`backend-engineer`** 子 Agent 修改）；  
+   - 与需求对应的 **`code-review-report.md`**（或项目统一命名的审查报告，仅由 **`code-reviewer`** 子 Agent 写入）。  
+   若当前环境 **无法** 使用 `Task`：须 **声明阻塞**、给出 **用户手动委派或切换环境的等价步骤**，并 **停止** 用主会话写上述文件 **冒充** 已委派。
+5. **主流程顺序（摘要；与 `using-digital-employee` 步骤 1～8 一致）**  
+   澄清并对齐理解 → **`Task`：`product-manager`**（PRD 落盘）→ 如需契约则先由委派角色定稿 → **`Task`：`frontend-engineer` / `backend-engineer`**（实现）→ **`Task`：`code-reviewer`**（审查报告落盘）→ 主会话 **仅** 阅读产物、调度步骤 7 修复、`git-commit`。  
+6. **流程违规（显式定义）**  
+   以下视为 **未按数字员工主流程执行**（与 `using-digital-employee`「红灯思维」同等严重）：在同一任务中，主会话 **独立完成** PRD 落盘、业务实现、审查报告落盘 **且未经过** 对应 `Task` 委派，或 **虚构** 已委派。
 
 ## 何时不用
 
@@ -106,11 +116,11 @@ description: >-
 
 # 行为边界
 
-1. **不替代 `using-digital-employee`**：不在本文件中展开 PRD、契约、委派、审查、git 等步骤细则。
+1. **不重复 `using-digital-employee` 的步骤细则**：PRD、契约、步骤 Gate、审查、git 等以该技能为准；**本节「`/tcai` 强制约定」已写明的委派硬门槛与禁止主会话落盘规则不得弱化。**
 2. **不替代 `init-project` 的具体创建规则**：缺失项如何创建、哪些不得覆盖，以 `init-project` 技能正文为准。
 3. **项目显式说明优先**：`AGENTS.md` / `CLAUDE.md` 若规定了不同的文档路径或「已视为已初始化」的判定，以项目为准。
 4. **诚实可验证**：不虚构已存在 `init-project` 产物；检查时应基于仓库实际路径（Read / 列表），无法访问仓库时向用户说明并列出需手动确认的路径。
-5. **严禁**主会话直接完成用户需求，包括：**PRD输出**，**代码功能实现**，**代码审查**，**e2e测试**，必须委派对应子agent进行功能实现。
+5. **严禁**主会话以自身 `write` 代替委派完成：**PRD 落盘**、**业务代码与测试**、**代码审查报告落盘**、**e2e 测试** 等，必须通过 **`Task` 委派** 对应子 Agent；无 `Task` 时按上文 **委派硬门槛** 处理，不得代写冒充。
 
 ---
 
@@ -119,6 +129,6 @@ description: >-
 - [ ] 已确认目标仓库根路径
 - [ ] 已按上表检查 `AGENTS.md` 与 `docs/` 下约定项是否齐全（或以项目 `AGENTS.md` 为准）
 - [ ] 未齐全则已执行或计划先执行 `init-project`，再进入 `using-digital-employee`
-- [ ] 若用户显式 **`/tcai`** 且为编码类诉求：已按 **`/tcai` 强制约定** 走完整主流程，未因体量小擅自跳过环节
+- [ ] 若用户显式 **`/tcai`** 且为编码类诉求：已按 **`/tcai` 强制约定** 走完整主流程；已用 **`Task`** 委派 `product-manager` / `frontend-engineer` / `backend-engineer` / `code-reviewer`（按需），**未**自写 `docs/PRD/**/PRD.md`、业务实现路径、`**/code-review-report.md` 冒充已委派
 - [ ] 编码类诉求的主流程依据为 `using-digital-employee`，而非本文件
 - [ ] （可选）已在 `docs/wikis/` 或项目约定位置维护技能索引说明，便于团队查阅

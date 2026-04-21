@@ -12,4 +12,5 @@ description: 前端需求：多轮对话对齐细节后，直接委派前端子 
 
 ## 说明
 
+- 触发本命令即 **显式使用** `frontender` 技能：主会话须 **Read** `skills/frontender/SKILL.md` 并遵循其中约定（与下方步骤 2 一致）。
 - 本命令为 **模式 A**，**不**走 `using-digital-employee` 的完整 PRD → 审查主流程；若项目 `AGENTS.md` 或用户显式要求走主流程，以项目/用户说明为准。

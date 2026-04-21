@@ -33,7 +33,7 @@ description: Vue 技术栈项目层级规范（目录、命名、路径）；Pro
 与具体业务无关；项目路径以仓库 **AGENTS.md** 或实际 `src/` 为准。下表为常见 **Vite + Vue 3** 前端根目录示意：**入口 / 路由 / 状态 / 接口 / 工具** 与 **views / components** 的职责边界应一致；若使用 Monorepo 或 `client/` 子目录，将 `src/` 换为实际前端根即可。
 
 ```
-src/
+src/                                # 项目文件，以实际项目命名为准
 ├── main.ts                         # 应用入口：createApp、全局插件、样式、挂载 #app
 ├── App.vue                         # 根组件：布局壳、RouterView、全局级 UI（宜保持精简）
 ├── router/                         # 路由：路由表、懒加载、导航守卫（与页面一一对应时路由 path/name 宜可读）
