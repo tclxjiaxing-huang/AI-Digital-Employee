@@ -1,18 +1,66 @@
----
-description: React 前端测试约定（组件、Hook、交互、异步、快照、E2E）；通用测试基线见 rules/common/testing.md
-globs: /**/*.{js,jsx,ts,tsx}
-alwaysApply: false
----
-
 # React 测试约定
 
-> 本文件继承 [../common/testing.md](../common/testing.md)，仅补充 React 前端在组件、Hook、交互与页面回归方面的特定做法。
+> 本文件继承 [../common/testing.md](../common/testing.md)，补充 React 前端在组件、Hook、交互与回归方面的约定（融合原 `rules/react-dx` 与 `rules/react-gj`）。
 
-**适用**：本规则补充 React 前端在 **组件测试、Hook 测试、交互测试、异步状态、快照与 E2E** 方面的约定。通用测试底线、TDD 与覆盖率要求见 **`rules/common/testing.md`**；本文件只写 React / 前端差异点。
+**适用**：本规则补充 **组件测试、Hook 测试、交互测试、异步状态、快照与 E2E**；通用测试底线、TDD 与覆盖率见 **`rules/common/testing.md`**。
 
 **推荐工具（示例）**：Vitest / Jest + React Testing Library + user-event + Playwright / Cypress。若项目已有固定工具链，以项目为准。
 
 **兼容**：React 17、Umi、Jest、`umi test` 等遗留测试链可以继续沿用；新项目再优先现代组合。
+
+---
+
+## 测试优先级与站点级质量（补充，原 react-dx）
+
+以下适用于**大型站点、设计密集型或需跨端验证**的项目；小项目可按需裁剪。
+
+### 视觉回归
+
+- **断点截图**：关键屏幕断点（如 320、768、1024、1440）；**关键区域**：首屏、滚动叙事区、重要交互状态。
+- **工具**：视觉密集型工作可优先 Playwright 截图；多主题须覆盖各主题。
+
+### 无障碍（a11y）
+
+- 自动化 a11y 检查；仅键盘导航；`prefers-reduced-motion`；色彩对比度。
+
+### 性能与跨浏览器
+
+- 核心页面可跑 Lighthouse 或同类工具；CWV 目标与 `performance.md` 对齐。
+- **跨浏览器最低**：Chrome、Firefox、Safari；关注滚动、动效与降级。
+- **响应式尺寸**（示例）：320、375、768、1024、1440、1920；检查溢出与触摸交互。
+
+### E2E 形状（Playwright 示例）
+
+```ts
+import { test, expect } from '@playwright/test';
+
+test('landing hero loads', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('h1')).toBeVisible();
+});
+```
+
+- **稳定性**：避免脆弱的超时断言；优先框架提供的确定性等待。
+
+### Ant Design Pro / Umi 测试约定（若适用）
+
+- **文件匹配**：常自动执行 `__tests__` 内文件，或 `*.test.*`、`*.spec.*`、`*.e2e.*`。
+- **存放**：与被测代码**同级或就近**。
+- **常用命令**：`npm test`、`npm run test -- --coverage`（以项目 `package.json` 为准）。
+
+### React 18 与测试环境注意
+
+1. **`act()`**：异步或用户事件触发的更新须正确包裹；较新 `user-event` 常已内置 `act()`。
+2. **异步 UI**：优先 `findBy*`；并发下 UI 更新可能不同步。
+3. **挂载 API**：使用 `createRoot`；`@testing-library/react` 建议 **v13+**（与项目一致为准）。
+4. **Strict Mode**：开发/测试下 effect 可能 mount → unmount → mount；依赖执行次数的用例须审视；副作用须有健壮 cleanup。
+
+**React 17 及以下**：可能仍对应 `ReactDOM.render` 与 Testing Library v12 等；`setTimeout`/`Promise` 内更新批处理行为与 18 不同，可能更频繁需要 `act()`。
+
+### 高级实践（原 react-dx）
+
+- **网络 Mock**：优先 **MSW** 在网络层拦截，避免只 Mock `axios`/`fetch` 实现而脱离真实链路。
+- **全局 setup**：`jest-dom`、matchMedia 等 mock 收敛到 `setupTests.ts` / 测试配置 `setupFilesAfterEnv`。
 
 ## 测试框架（示例）
 
