@@ -1,8 +1,10 @@
 # Python 模式
 
-> 本文件继承 [../common/patterns.md](../common/patterns.md)，包含 Python 特定内容。
+> 本文件继承 [../common/patterns.md](../common/patterns.md)，包含 Python 常见设计模式。项目结构与 API 示例默认按 FastAPI / Pydantic 风格展开；若项目已使用 Django、Flask 或其他框架，普通功能开发应沿用现状。
 
 ## 项目结构
+
+> 以下结构示例更适合作为 **新项目 / 新模块模板**；存量项目优先沿用现有目录布局。
 
 ```
 project-name/

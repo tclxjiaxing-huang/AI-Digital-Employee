@@ -1,6 +1,6 @@
 # Go PostgreSQL 接入与迁移规范
 
-适用于 Go 后端服务通过 GORM / `database/sql` 接入 PostgreSQL。
+适用于 Go 后端服务通过 GORM、`database/sql` 或 `sqlx` 接入 PostgreSQL。若项目已稳定使用 `database/sql` / `sqlx`，普通功能开发应优先沿用现状，不强制切换到 GORM。
 
 ## 何时使用
 
@@ -18,8 +18,8 @@
 
 | 组件 | 推荐 | 说明 |
 | ---- | ---- | ---- |
-| Driver | `gorm.io/driver/postgres` | GORM 场景默认 |
-| ORM | GORM 1.25.x | 标准 CRUD 与模型映射 |
+| Driver | `gorm.io/driver/postgres` | GORM 场景默认；原生 SQL 场景可沿用现有驱动封装 |
+| ORM | GORM 1.25.x | 新模块默认；存量模块可沿用 `database/sql` / `sqlx` |
 | 原生查询 | `database/sql` | 热点 SQL、批量任务、复杂聚合可下沉 |
 | 迁移 | 项目现状优先 | 无现成工具时优先 SQL 文件版本化 |
 

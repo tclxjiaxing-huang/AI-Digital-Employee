@@ -7,11 +7,11 @@
 | 组件 | 版本 | 说明 |
 |------|------|------|
 | Java | 17 | 主要版本 |
-| Spring Boot | 3.2.x | 核心框架 |
-| MyBatis-Plus | 3.5.7 | ORM 框架，禁止使用 Spring Data JPA |
+| Spring Boot | 3.2.x | 新项目默认核心框架 |
+| MyBatis-Plus | 3.5.7 | 新项目默认 ORM；存量模块可沿用现有持久化栈 |
 | MySQL Driver | 8.0.x | MySQL 连接 |
-| Druid | 1.2.16 | 数据库连接池 |
-| Redisson | 3.24.3 | Redis 客户端，禁止使用 StringRedisTemplate |
+| Druid | 1.2.16 | 常见连接池；以项目现状为准 |
+| Redisson | 3.24.3 | 新项目默认 Redis 客户端；存量模块可沿用现有客户端 |
 | DAL | 3.6.6 | 多数据源访问层 |
 | TurboMQ | 4.2.5 | 消息队列 |
 | Elasticsearch Client | 与集群主版本对齐 | 搜索链路按项目实际版本选型 |
@@ -24,6 +24,12 @@
 - 禁止使用 preview features
 - 禁止使用 `internal` 模块
 - 禁止使用 Java 8 的旧式写法（建议升级）
+
+## 适用策略
+
+- **新项目默认**：可优先采用本文件中的 Spring Boot 3.x、MyBatis-Plus、Redisson、Java 17 特性组合。
+- **存量维护**：若模块已使用 JPA、JdbcTemplate、`StringRedisTemplate`、旧 starter 或项目自研基础库，普通功能开发默认跟随现状，不强制整模块迁移。
+- **升级迁移**：切换 ORM、Redis 客户端、Boot 版本或 Jakarta 体系时，必须作为显式迁移任务处理。
 
 ## 格式化
 
@@ -199,10 +205,10 @@ if (obj instanceof String s) {
 
 ## MyBatis-Plus 规范
 
-**禁止使用 Spring Data JPA，必须使用 MyBatis-Plus：**
+**新项目默认使用 MyBatis-Plus；存量模块若已使用 JPA / JDBC / 现有持久化方案，普通功能开发应跟随现状，迁移需单独立项。以下代码片段仅适用于当前模块采用 MyBatis / MyBatis-Plus 的情况：**
 
 ```java
-// 实体必须继承 BaseDO
+// MyBatis-Plus 示例：实体可继承 BaseDO
 @Data
 @EqualsAndHashCode(callSuper = true)
 @TableName(value = "user", autoResultMap = true)
@@ -211,16 +217,16 @@ public class UserDO extends BaseDO {
     private String username;
 }
 
-// Mapper 必须继承 BaseMapper
+// MyBatis-Plus 示例：Mapper 可继承 BaseMapper
 public interface UserMapper extends BaseMapper<UserDO> {
 }
 
-// 枚举字段使用 @EnumValue
+// MyBatis-Plus 枚举字段可使用 @EnumValue
 @EnumValue
 private Integer status;
 ```
 
-## 禁止的写法
+## 新项目避免的写法
 
 | 禁止 | 替代方案 |
 |------|----------|

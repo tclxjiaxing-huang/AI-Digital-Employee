@@ -167,7 +167,7 @@ def create_user(request):
 【P1 告警】Python 服务异常
 
 服务: python-user-service
-���境: production
+环境: production
 时间: 2024-01-15 10:30:00
 指标: 错误率 3.2% (阈值 1%)
 持续: 5 分钟

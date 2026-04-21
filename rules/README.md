@@ -14,7 +14,7 @@
 | 目录 | 定位 | 说明 |
 | ---- | ---- | ---- |
 | `common/` | 基础权威规则 | 编码风格、API 契约、DDD、数据库、安全、测试、Git、开发流程 |
-| `backend/` | 后端补充规则 | 后端文档、Git 补充、hooks |
+| `backend/` | 后端补充规则 | 后端文档、兼容策略、出站集成、Runtime、本地启动、Git 补充、hooks |
 | `java/` | Java 入口 | 版本检测和 Java 规则加载顺序 |
 | `java8/` | Java 8/11 规则 | 遗留 Java 项目规范 |
 | `java17/` | Java 17+ 规则 | 现代 Java 项目规范 |
@@ -29,7 +29,10 @@
 - `common/git-workflow.md`：提交与 PR 的基础规范唯一权威。
 - `common/development-workflow.md`：开发流程唯一权威。
 - `common/ddd.md`：DDD 和模块边界唯一权威。
+- `backend/compatibility.md`：后端新项目 / 存量维护 / 升级迁移裁决唯一权威。
 - `backend/interface-documentation.md`：后端模块文档与接口文档唯一权威。
+- `backend/outbound-integration.md`：后端出站集成治理唯一权威。
+- `backend/local-startup.md`：后端本地启动、Runtime 模式与 E2E 启动契约唯一权威。
 - `common/api.md`：API 契约和响应格式唯一权威。
 
 ## 使用原则

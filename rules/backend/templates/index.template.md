@@ -12,6 +12,7 @@
 | 模块负责人   | `[姓名/角色]`        |
 | 最近更新时间 | `[YYYY-MM-DD]`       |
 | 关联接口文档 | `interfaces.md`      |
+| Runtime 文档 | `[runtime-manifest.yaml / docs/runtime/local-startup.md / N/A]` |
 
 ## 2. 模块职责
 
@@ -108,4 +109,5 @@
 - [ ] 本次需求涉及的前端接口已写入前端交互接口摘要
 - [ ] 本次需求涉及的第三方交互已写入第三方交互摘要
 - [ ] 关联的 `interfaces.md` 已同步更新
+- [ ] 若涉及本地启动、联调、冒烟或 E2E，已补充 Runtime 文档路径与模式说明
 - [ ] 模块入口、模块出口和依赖方向已确认

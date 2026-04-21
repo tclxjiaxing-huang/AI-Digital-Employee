@@ -5,13 +5,13 @@
 ## 技术栈约束
 
 
-| 约束          | 版本                 |
-| ----------- | ------------------ |
-| Java        | 8                  |
-| Spring Boot | 2.4.x              |
-| ORM         | MyBatis-Plus 3.5.x |
-| Redis       | Redisson           |
-| JSON        | Jackson            |
+| 约束 | 版本 |
+| ---- | ---- |
+| Java | 8 |
+| Spring Boot | 2.4.x 常见基线 |
+| ORM | MyBatis / MyBatis-Plus 常见基线 |
+| Redis | Redisson 或项目现状 |
+| JSON | Jackson |
 
 
 **禁止事项：**
@@ -19,6 +19,12 @@
 - 禁止使用 Java 9+ 新特性（record、var、Pattern Matching、Text Blocks 等）
 - 禁止使用 Spring Boot 3.x
 - 禁止使用 preview features
+
+## 适用策略
+
+- **存量优先**：Java 8 / 11 项目大多是历史项目，普通功能开发、修复和联调默认跟随项目现有 ORM、Redis 客户端、HTTP 客户端和 starter。
+- **新模块收敛**：若历史项目允许在局部新增标准化模块，可优先采用更统一的 Java 8 兼容写法，但不要强行改造旧模块。
+- **迁移单列**：升级到 Java 17、Spring Boot 3、切换 ORM 或 Redis 客户端时，必须作为显式迁移任务处理。
 
 ## 格式化
 
@@ -139,10 +145,10 @@ public enum ErrorCode {
 
 ## MyBatis-Plus 规范
 
-**禁止使用 Spring Data JPA，必须使用 MyBatis 或 MyBatis-Plus：**
+**新模块默认使用 MyBatis 或 MyBatis-Plus；存量模块若已使用 JPA / JDBC / 现有持久化方案，普通功能开发应跟随现状，迁移需单独立项。以下代码片段仅适用于当前模块采用 MyBatis / MyBatis-Plus 的情况：**
 
 ```java
-// 实体必须继承 BaseDO
+// MyBatis-Plus 示例：实体可继承 BaseDO
 @Data
 @EqualsAndHashCode(callSuper = true)
 @TableName(value = "user", autoResultMap = true)
@@ -151,16 +157,16 @@ public class UserDO extends BaseDO {
     private String username;
 }
 
-// Mapper 必须继承 BaseMapper
+// MyBatis-Plus 示例：Mapper 可继承 BaseMapper
 public interface UserMapper extends BaseMapper<UserDO> {
 }
 
-// 枚举字段使用 @EnumValue
+// MyBatis-Plus 枚举字段可使用 @EnumValue
 @EnumValue
 private Integer status;
 ```
 
-## 禁止的写法
+## 新模块避免的写法
 
 
 | 禁止                    | 替代方案                        |
@@ -179,4 +185,3 @@ private Integer status;
 - `rules/java17/coding-style.md` - Java 17 编码规范（对比参考）
 - `skills/backender/java/java8/SKILL.md` - Java 8 完整工作流
 - `skills/backender/java/middleware.md` - 公司内部中间件
-

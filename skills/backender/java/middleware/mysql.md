@@ -1,6 +1,6 @@
 # Java MySQL 兼容数据库与 MyBatis-Plus 接入规范
 
-适用于 Java 后端服务接入 **MySQL 及其兼容数据库**，并使用 MyBatis、MyBatis-Plus 与 Druid 连接池完成单库或轻量接入。
+适用于 Java 后端服务接入 **MySQL 及其兼容数据库**，并使用 MyBatis、MyBatis-Plus 与 Druid 连接池完成单库或轻量接入。若存量模块已稳定使用 JPA、JdbcTemplate、HikariCP 或项目自研持久化封装，普通功能开发应优先沿用现状。
 
 ## 何时使用
 
@@ -14,9 +14,9 @@
 | 组件 | 推荐 | 说明 |
 | ---- | ---- | ---- |
 | JDBC Driver | MySQL 8.0.x | 与公司 MySQL 版本保持兼容 |
-| ORM | MyBatis-Plus 3.5.7 | 简单 CRUD 走 BaseMapper |
+| ORM | MyBatis-Plus 3.5.7 | 新模块默认；存量模块可沿用当前持久化方案 |
 | SQL 扩展 | MyBatis XML | 复杂查询、批量查询、跨表 SQL |
-| 连接池 | Druid 1.2.16 | 公司 Java 栈统一连接池 |
+| 连接池 | Druid 1.2.16 | 新模块默认；存量模块可沿用当前连接池 |
 
 ## 兼容数据库说明
 

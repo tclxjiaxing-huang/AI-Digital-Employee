@@ -34,9 +34,10 @@ skills/backender/
 │   ├── middleware/               # 中间件详细文档（共享）
 │       ├── dal.md               # DAL 数据访问层
 │       ├── mysql.md             # MySQL 连接
-│       ├── redis.md             # Redis（Redisson）
+│       ├── redis.md             # Redis（公司缓存 / Redisson）
 │       ├── turbomq.md           # TurboMQ 消息队列
-│       └── elasticsearch.md     # Elasticsearch
+│       ├── unified-config.md    # 统一配置中心（SDK + HTTP 直连）
+│       └── elasticsearch.md     # Elasticsearch（默认 HTTP 直连）
 │   └── springboot/              # Spring Boot 专项（共享）
 │       ├── SKILL.md             # Spring Boot 进阶
 │       ├── security.md          # 安全规范
@@ -87,7 +88,7 @@ skills/backender/
 | `java/database.md` | Java 关系型数据库设计（MySQL / OceanBase / TiDB） |
 | `java/alerting.md` | Java 监控告警 |
 | `java/middleware.md` | 中间件总览（DAL / DSF / TurboMQ / Redisson / ES） |
-| `java/middleware/*.md` | 各中间件详细接入（dal, mysql, redis, turbomq, elasticsearch） |
+| `java/middleware/*.md` | 各中间件详细接入（dal, mysql, redis, turbomq, unified-config, elasticsearch） |
 | `java/springboot/` | Spring Boot 安全、TDD 专项；在 `java/SKILL.md` 之后按需加载 |
 
 ### Python 加载顺序

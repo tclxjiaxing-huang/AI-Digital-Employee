@@ -23,11 +23,17 @@
 | httpx      | 0.26.x  | HTTP 客户端  |
 | Alembic    | 1.13.x  | 数据库迁移   |
 
+> 上表为 **新项目默认组合**。存量 Python 服务若已使用 Django、Flask、旧版 FastAPI、Pydantic 1、SQLAlchemy 1.4、`requests` 或同步风格代码，普通功能开发默认跟随现状，不强制换栈。
+>
+> 下文的目录、Pydantic、SQLAlchemy 2 和 `httpx` async 示例默认按 **FastAPI 异步栈** 展开。若当前项目是 Flask / Django / 同步服务，应保留现有路由、serializer / form、ORM 和 HTTP client，只继承参数校验、超时、错误处理、测试与文档这些通用原则。
+
 ---
 
 ## 一、项目结构
 
 ### 标准目录结构
+
+> 以下目录结构用于 **新服务模板**。存量项目若已有 `src/`、`service/`、`views/`、`apps/` 或其他历史布局，普通功能开发应优先沿用原结构。
 
 ```
 my-service/
@@ -87,15 +93,15 @@ strict = true
 
 ## 二、编码规范
 
-### 2.1 类型提示（必须使用）
+### 2.1 类型提示
 
-**所有函数必须有类型注解，所有公共 API 必须有返回类型。**
+**新写函数和本次修改的公共 API 应优先补齐类型注解。** 存量项目若尚未全面类型化，不要求为了一个小需求一次补齐全仓。
 
 ```python
 from typing import Optional
 from datetime import datetime
 
-# 函数签名必须有类型
+# 新写函数和公共 API 优先补齐类型
 def get_user_by_id(user_id: int) -> Optional[dict]:
     ...
 
@@ -114,7 +120,7 @@ PaginatedResult = dict[str, Any]
 
 ### 2.2 Pydantic 模型
 
-**用于请求验证和响应序列化。**
+**当模块使用 FastAPI / Pydantic 时，用于请求验证和响应序列化。** Flask / Django 存量项目沿用当前 serializer、form 或 schema 机制即可。
 
 ```python
 from datetime import datetime
@@ -163,7 +169,7 @@ class PaginatedResponse(BaseModel):
 
 ### 2.3 SQLAlchemy 模型
 
-**使用 2.x 新式声明。**
+**当模块使用 SQLAlchemy 2.x 时，优先使用新式声明。** 若存量项目仍在 SQLAlchemy 1.4、Django ORM 或其他持久化方案上，普通功能开发应跟随现状。
 
 ```python
 from datetime import datetime
@@ -618,6 +624,8 @@ async def process_order(order_id: str):
 
 ### 7.1 LLM 调用服务
 
+> 以下示例适用于 **异步 Python 服务**。若当前模块是同步 Flask / Django 服务，可继续使用同步 `httpx` / `requests` 或项目既有 SDK，但仍需满足超时、重试、幂等、错误映射和配置来源这些统一要求。
+
 ```python
 import httpx
 from typing import AsyncGenerator
@@ -816,13 +824,13 @@ async def test_list_users():
 
 | 检查项         | 说明                        | 状态 |
 | -------------- | --------------------------- | ---- |
-| 类型提示       | 所有函数必须有类型注解      | ⬜   |
-| Pydantic       | 请求/响应模型使用 Pydantic  | ⬜   |
-| 异步           | IO 操作必须使用 async/await | ⬜   |
-| SQLAlchemy 2.x | 使用新式声明 mapped_column  | ⬜   |
+| 类型提示       | 新代码与公共 API 优先补齐类型注解 | ⬜   |
+| 请求校验       | 沿用当前框架校验机制（Pydantic / Serializer / Form） | ⬜   |
+| IO 风格        | 沿用模块现有 sync / async 风格，不混用 | ⬜   |
+| ORM            | 沿用当前 ORM 版本与声明方式 | ⬜   |
 | 错误处理       | 自定义异常 + 全局处理       | ⬜   |
 | 日志           | 结构化日志                  | ⬜   |
-| pytest         | 单元测试覆盖                | ⬜   |
+| pytest         | 单元 / 回归 / 冒烟测试覆盖  | ⬜   |
 
 ---
 

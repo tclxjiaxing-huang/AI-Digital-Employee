@@ -24,6 +24,12 @@
 | validator | 11.x | 参数验证 |
 | testify | 1.8.x | 测试框架 |
 
+## 适用策略
+
+- **新项目默认**：本文件中的 Go 1.21+、Gin、GORM、go-redis、Zap、Viper 组合作为新服务默认模板。
+- **存量维护**：若项目已使用 `chi`、`echo`、标准库 `net/http`、`sqlx`、`database/sql`、自研配置或日志库，普通功能开发默认跟随现状，不强制换栈。
+- **迁移单列**：主版本升级、Web 框架切换、ORM 切换、日志 / 配置基座切换应作为显式迁移任务处理。
+
 ## 格式化
 
 - **gofmt** 和 **goimports** 是强制性的 — 无需风格争论
@@ -71,8 +77,9 @@ func (e *NotFoundError) Error() string {
 
 ## Context 使用
 
-- 始终传递 `context.Context` 作为函数第一个参数
-- 使用超时和截止日期防止资源泄漏
+- 对跨边界、可能阻塞或需要传递取消信号的函数，传递 `context.Context` 作为第一个参数
+- 对外部 I/O、数据库、RPC、HTTP 等调用使用超时和截止日期，避免资源泄漏
+- 纯计算函数和简单本地 helper 不必为了形式统一而额外引入 `context`
 
 ```go
 func FetchUser(ctx context.Context, id string) (*User, error) {

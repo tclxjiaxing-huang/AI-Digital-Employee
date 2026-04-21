@@ -35,7 +35,7 @@ row := db.QueryRowContext(ctx, "SELECT * FROM users WHERE name = ?", name)
 
 ## Context 和超时
 
-始终使用 `context.Context` 进行超时控制：
+对数据库、HTTP、RPC 等外部 I/O 使用 `context.Context` 进行超时控制：
 
 ```go
 ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
@@ -52,7 +52,7 @@ defer cancel()
 gosec ./...
 ```
 
-## 错误消��
+## 错误处理
 
 - 永远不要在生产环境暴露堆栈跟踪
 - 记录详细错误日志用于调试

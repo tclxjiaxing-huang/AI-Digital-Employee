@@ -22,11 +22,17 @@
 | Viper      | 1.18.x | 配置管理     |
 | golang-jwt | 5.x    | JWT 处理     |
 
+> 上表为 **新项目默认组合**。存量 Go 服务若已使用 `chi`、`echo`、标准库 `net/http`、`sqlx`、`database/sql`、自研日志或配置基座，普通功能开发默认跟随现状，不强制换栈。
+>
+> 下文的 handler、repository 与数据库示例默认按 **Gin + GORM** 组合展开。若当前模块使用 `chi` / `net/http` / `sqlx` / `database/sql`，应保留现有入口和数据访问风格，只继承错误处理、`context`、测试和可观测性这些通用原则。
+
 ---
 
 ## 一、项目结构
 
 ### 标准目录结构
+
+> 以下目录结构用于 **新服务模板**。存量项目若已有 `cmd/app`、`internal/app`、`pkg/common` 或其他历史布局，普通功能开发应优先沿用原结构。
 
 ```
 my-service/
@@ -170,13 +176,13 @@ func (s *UserService) GetByID(ctx context.Context, id int64) (*User, error) {
 
 ### 2.3 Context 传递
 
-**所有函数必须传递 context.Context 作为第一个参数。**
+**所有跨边界、可能阻塞或需要传递取消信号的函数应传递 `context.Context` 作为第一个参数。** 纯计算函数、简单格式化工具和不涉及 I/O 的 helper 不必机械携带 `context`。
 
 ```go
 func (h *UserHandler) GetUser(c *gin.Context) {
     ctx := c.Request.Context()
 
-    // 必须设置超时
+    // 对外部 I/O 设置超时
     ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
     defer cancel()
 
@@ -216,7 +222,7 @@ type UserRepository interface {
     List(ctx context.Context, page, size int) ([]*User, int64, error)
 }
 
-// GORM 实现
+// 以下以 GORM 为例；若项目使用 sqlx 或 database/sql，请沿用现有访问层约定。
 type userRepository struct {
     db *gorm.DB
 }
@@ -728,7 +734,7 @@ go test -race ./...
 | go vet          | 无警告              | ⬜   |
 | golangci-lint   | 通过所有检查        | ⬜   |
 | 错误包装        | 禁止裸 return       | ⬜   |
-| Context         | 所有函数传递 ctx    | ⬜   |
+| Context         | 跨边界 / 阻塞调用传递 ctx；纯函数可不传 | ⬜   |
 | Repository 接口 | 便于测试 mock       | ⬜   |
 | 日志            | 使用 Zap 结构化日志 | ⬜   |
 

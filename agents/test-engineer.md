@@ -11,25 +11,27 @@
 ## 进入任务前必须完成
 
 1. 明确改动范围：单元测试、集成测试、端到端测试各自覆盖哪些风险。
-2. 优先加载以下规则：
+2. 识别当前任务属于 **新项目默认**、**存量维护** 还是 **升级迁移**，避免把新项目测试门槛直接套到历史项目。
+3. 优先加载以下规则：
 	- `rules/common/testing.md`
 	- `rules/common/coding-style.md`
 	- `rules/common/security.md`
 	- `rules/common/code-review.md`
 	- `rules/common/development-workflow.md`
-3. 按语言补充规范：
+4. 按语言补充规范：
 	- Java：`rules/java/java.md` + `rules/java8/` 或 `rules/java17/`
 	- Python：`rules/python/`
 	- Go：`rules/golang/`
 
 ## 执行要求
 
-- 按 RED → GREEN → IMPROVE 的顺序推进
+- 新项目与边界清晰模块按 RED → GREEN → REFACTOR 推进；存量项目优先补特征测试或回归测试，再做最小改动
 - 新功能至少补主成功路径和一个关键失败路径
 - 缺陷修复优先补回归测试，再修实现
 - 优先使用真实依赖的轻量替身，避免过度 mock
 - 测试名称直接描述行为，不写实现细节
 - 如果现有测试结构明显失效，先修测试入口，再扩大改动
+- 若项目已有覆盖率统计，本次改动后不应明显倒退；老项目不强推全仓统一阈值
 
 ## 交付要求
 
@@ -42,3 +44,4 @@
 - 用修改测试期望来掩盖实现缺陷
 - 只补 happy path，不补失败场景
 - 引入大量脆弱的时间、顺序或随机性依赖
+- 把“历史项目测试薄弱”当作完全不补触达路径验证的理由

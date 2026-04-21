@@ -16,24 +16,28 @@
 - 维护现有的 Java 8 系统（wow 等项目）
 - 在已确认的 Java 8 公司栈内进行开发
 
-## 技术栈硬约束
+## 技术栈基线
 
 | 组件         | 版本     | 说明                                           |
 | ------------ | -------- | ---------------------------------------------- |
 | Java         | 8        | 主要版本，禁止使用 Java 17+ 新特性             |
-| Spring Boot  | 2.4.4    | 核心框架                                       |
-| MyBatis-Plus | 3.5.7    | **ORM 框架，禁止使用 Spring Data JPA**         |
+| Spring Boot  | 2.4.4    | 常见核心框架                                   |
+| MyBatis-Plus | 3.5.7    | 新模块默认 ORM；存量模块可沿用现有持久化栈     |
 | Druid        | 1.2.16   | 数据库连接池                                   |
-| Redisson     | 3.24.3   | **Redis 客户端，禁止使用 StringRedisTemplate** |
+| Redisson     | 3.24.3   | 新模块默认 Redis 客户端；存量模块可沿用现状    |
 | TurboMQ      | 4.2.5    | 公司内部消息队列                               |
 | DSF          | 2.5.11   | 公司内部服务框架                               |
 | S3 SDK       | 1.12.322 | 文件存储                                       |
+
+> 除 Java / Spring Boot 主版本约束外，上表中的 ORM、Redis 与中间件组合作为 **新模块默认组合** 或标准化参考。存量模块若已稳定使用 JPA、JdbcTemplate、`StringRedisTemplate` 或项目自研封装，普通功能开发应优先跟随现状。
 
 ---
 
 ## 一、项目结构
 
 ### 标准目录结构
+
+> 以下目录与依赖为 **新模块模板**。Java 8 / 11 存量项目通常历史包袱较重，普通功能开发应优先跟随项目现有结构，不强制整体搬迁。
 
 ```
 src/main/java/com/company/project/
@@ -61,7 +65,9 @@ src/main/java/com/company/project/
 └── util/                        # 工具类
 ```
 
-### Maven 依赖（必须完整）
+### Maven 依赖示例（新模块默认组合）
+
+> 以下依赖块用于新模块初始化或显式标准化场景。存量模块继续沿用已有 starter、JPA、Redis 客户端或公司基础库时，不要求为了一个普通需求整体替换。
 
 ```xml
 <parent>
@@ -92,7 +98,7 @@ src/main/java/com/company/project/
         <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
 
-    <!-- MyBatis-Plus（禁止使用 JPA） -->
+    <!-- MyBatis-Plus（仅当当前模块采用该持久化方案时引入） -->
     <dependency>
         <groupId>com.baomidou</groupId>
         <artifactId>mybatis-plus-boot-starter</artifactId>
@@ -106,7 +112,7 @@ src/main/java/com/company/project/
         <version>${druid.version}</version>
     </dependency>
 
-    <!-- Redisson（禁止 StringRedisTemplate） -->
+    <!-- Redisson（仅当当前模块采用该 Redis 客户端时引入） -->
     <dependency>
         <groupId>org.redisson</groupId>
         <artifactId>redisson-spring-boot-starter</artifactId>
@@ -152,11 +158,13 @@ src/main/java/com/company/project/
 
 ---
 
-## 二、MyBatis-Plus 全流程规范
+## 二、MyBatis-Plus 模块规范
+
+> 本节仅适用于 **当前模块采用 MyBatis / MyBatis-Plus** 的场景，或新建标准化子模块时参考。若存量模块已使用 JPA / Hibernate / JdbcTemplate，应沿用现有映射方式和仓储模型。
 
 ### 2.1 实体类定义（DO）
 
-**必须继承 BaseDO**，禁止使用 JPA 注解。
+**若当前模块采用 MyBatis-Plus，可使用 BaseDO 模式统一公共字段。** 已稳定运行的 JPA / Hibernate 模块继续沿用现有实体与注解风格。
 
 ```java
 @Data
@@ -421,7 +429,7 @@ resources/mapper/
 
 ## 三、Redisson 完整使用规范
 
-**硬约束：禁止使用 StringRedisTemplate，必须使用 RedissonClient。**
+**本节适用于当前模块采用 Redisson 的场景或新模块标准化场景。** 存量模块若已稳定使用 `StringRedisTemplate`、Lettuce 或项目自研 Redis 封装，普通功能开发应优先沿用现状；客户端切换需单独作为迁移任务处理。
 
 ### 3.1 配置
 
@@ -920,15 +928,15 @@ public class PromptDataService {
 | ----------------- | --------------------------------- | ---- |
 | Java 8            | 禁止 Java 17+ 新特性（record 等） | ⬜   |
 | Spring Boot 2.4.4 | 禁止 Spring Boot 3.x              | ⬜   |
-| MyBatis-Plus      | 禁止 Spring Data JPA              | ⬜   |
-| Redisson          | 禁止 StringRedisTemplate          | ⬜   |
-| BaseDO            | 实体必须继承 BaseDO               | ⬜   |
-| @EnumValue        | 枚举字段必须加注解                | ⬜   |
-| 逻辑删除          | 使用 @TableLogic                  | ⬜   |
-| 分页配置          | 配置 PaginationInnerInterceptor   | ⬜   |
+| MyBatis-Plus      | 仅在当前模块采用 MyBatis-Plus 时检查 | ⬜   |
+| Redis 客户端      | 沿用模块现有方案；新模块可收敛到 Redisson | ⬜   |
+| BaseDO            | 仅 MyBatis-Plus 实体检查          | ⬜   |
+| @EnumValue        | 仅 MyBatis-Plus 枚举字段检查      | ⬜   |
+| 逻辑删除          | 若模块使用逻辑删除与 MyBatis-Plus 则检查 | ⬜   |
+| 分页配置          | 若使用 MyBatis-Plus 分页则配置拦截器 | ⬜   |
 | 统一响应          | Result 封装                       | ⬜   |
 | 全局异常          | GlobalExceptionHandler            | ⬜   |
-| DAL 多数据源      | 按数据源分类 Mapper XML           | ⬜   |
+| DAL 多数据源      | 若项目使用 DAL 多数据源则按数据源分类 Mapper XML | ⬜   |
 
 ---
 
