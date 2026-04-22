@@ -34,6 +34,10 @@
 - `backend/outbound-integration.md`：后端出站集成治理唯一权威。
 - `backend/local-startup.md`：后端本地启动、Runtime 模式与 E2E 启动契约唯一权威。
 - `common/api.md`：API 契约和响应格式唯一权威。
+- `common/testing.md`：测试分层、TDD 与覆盖策略唯一权威。
+- `common/e2e-testing.md`：跨端 E2E 测试范围、执行与报告规范唯一权威。
+- `common/e2e-platforms.md`：跨端 E2E 平台差异与报告字段唯一权威。
+- `common/e2e-environment.md`：跨端 E2E 环境准备、账号、脚本入口与产物目录唯一权威。
 
 ## 使用原则
 

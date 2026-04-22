@@ -203,6 +203,7 @@ digraph main_flow {
 | 前后端联调节点 | 主会话 **协调顺序**；**契约条文** 由 **委派子 Agent**（常为后端）落盘        | `docs/api-contract.md`（共享索引）+ 受影响模块 `interfaces.md`（详细契约，若项目采用）          |
 | 实现           | `frontend-engineer` / `backend-engineer`（**必须委派**；主会话不改业务代码） | 业务代码与测试、`frontend-log.md` / `backend-log.md`（PRD 同目录）或 `docs/changelog/` 交付说明 |
 | 审查           | `code-reviewer`（**必须委派**；主会话不代写审查报告全文）                    | `docs/PRD/.../code-review-report.md`（及修复日志）                                              |
+| E2E（按项目或需求需要时） | `e2e-tester` + `skills/e2e-scenario-planner/SKILL.md`                          | `acceptance-criteria.md`、`e2e-scenario-matrix.md`、`e2e-spec.yaml`、`e2e-report.md`、`e2e-result.json` |
 | 提交           | `git-commit` 技能（若有）；主会话可执行 git 与说明                           | Git 本地提交记录                                                                                |
 
 若本插件仓库的 `agents/` 中暂未包含某角色文件（如 `backend-engineer.md`、`code-reviewer.md`），以根目录 **`AGENTS.md` 目录地图** 与业务项目实际配置为准，委派时保持 **职责等价**（产品经理 / 前端 / 后端 / 审查）即可。
@@ -229,4 +230,5 @@ digraph main_flow {
 - [ ] PRD 已落盘于 `docs/PRD/`（或项目指定路径），且为 **产品经理子 Agent** 产出；主会话 **未** 代写 PRD 全文。
 - [ ] 涉及前后端时，契约已由 **委派子 Agent** 定稿并与 PRD 一致；共享契约索引与受影响模块详细契约（若项目采用）已同步；实现为 **工程师子 Agent** 修改代码，主会话 **未** 亲自实现。
 - [ ] 代码审查报告已放在 **同 PRD 目录**，且为 **code-reviewer 子 Agent** 产出；有问题则已由 **委派实现子 Agent** 修复并更新报告含修复日志。
+- [ ] 若项目或需求要求 E2E，已补 `e2e-spec.yaml` 并由 `e2e-tester` 产出 `e2e-report.md` 与 `e2e-result.json`。
 - [ ] 已尝试调用 `git-commit` 技能或等价完成本地提交与清晰提交说明。
