@@ -1,328 +1,232 @@
 ---
 name: e2er
-description: Playwright E2E 测试模式、页面对象模型、配置、CI/CD 集成、工件管理和不稳定测试策略。
+description: >-
+  在需要设计、实现或执行端到端测试时启用；覆盖 Web、H5、iOS、Android、小程序与 Electron
+  客户端的关键用户流程验证，并要求使用 e2e-spec.yaml、环境协议和结构化结果输出。
 ---
 
-# E2E 测试模式
-
-用于构建稳定、快速且可维护的 E2E 测试套件的全面 Playwright 模式。
-
-## 测试文件组织
-
-```
-tests/
-├── e2e/
-│   ├── auth/
-│   │   ├── login.spec.ts
-│   │   ├── logout.spec.ts
-│   │   └── register.spec.ts
-│   ├── features/
-│   │   ├── browse.spec.ts
-│   │   ├── search.spec.ts
-│   │   └── create.spec.ts
-│   └── api/
-│       └── endpoints.spec.ts
-├── fixtures/
-│   ├── auth.ts
-│   └── data.ts
-└── playwright.config.ts
-```
-
-## 页面对象模型 (POM)
-
-```typescript
-import { Page, Locator } from '@playwright/test'
-
-export class ItemsPage {
-  readonly page: Page
-  readonly searchInput: Locator
-  readonly itemCards: Locator
-  readonly createButton: Locator
-
-  constructor(page: Page) {
-    this.page = page
-    this.searchInput = page.locator('[data-testid="search-input"]')
-    this.itemCards = page.locator('[data-testid="item-card"]')
-    this.createButton = page.locator('[data-testid="create-btn"]')
-  }
-
-  async goto() {
-    await this.page.goto('/items')
-    await this.page.waitForLoadState('networkidle')
-  }
-
-  async search(query: string) {
-    await this.searchInput.fill(query)
-    await this.page.waitForResponse(resp => resp.url().includes('/api/search'))
-    await this.page.waitForLoadState('networkidle')
-  }
-
-  async getItemCount() {
-    return await this.itemCards.count()
-  }
-}
-```
-
-## 测试结构
-
-```typescript
-import { test, expect } from '@playwright/test'
-import { ItemsPage } from '../../pages/ItemsPage'
-
-test.describe('Item Search', () => {
-  let itemsPage: ItemsPage
-
-  test.beforeEach(async ({ page }) => {
-    itemsPage = new ItemsPage(page)
-    await itemsPage.goto()
-  })
-
-  test('should search by keyword', async ({ page }) => {
-    await itemsPage.search('test')
-
-    const count = await itemsPage.getItemCount()
-    expect(count).toBeGreaterThan(0)
-
-    await expect(itemsPage.itemCards.first()).toContainText(/test/i)
-    await page.screenshot({ path: 'artifacts/search-results.png' })
-  })
-
-  test('should handle no results', async ({ page }) => {
-    await itemsPage.search('xyznonexistent123')
-
-    await expect(page.locator('[data-testid="no-results"]')).toBeVisible()
-    expect(await itemsPage.getItemCount()).toBe(0)
-  })
-})
-```
-
-## Playwright 配置
-
-```typescript
-import { defineConfig, devices } from '@playwright/test'
-
-export default defineConfig({
-  testDir: './tests/e2e',
-  fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: [
-    ['html', { outputFolder: 'playwright-report' }],
-    ['junit', { outputFile: 'playwright-results.xml' }],
-    ['json', { outputFile: 'playwright-results.json' }]
-  ],
-  use: {
-    baseURL: process.env.BASE_URL || 'http://localhost:3000',
-    trace: 'on-first-retry',
-    screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
-    actionTimeout: 10000,
-    navigationTimeout: 30000,
-  },
-  projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
-    { name: 'mobile-chrome', use: { ...devices['Pixel 5'] } },
-  ],
-  webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
-    timeout: 120000,
-  },
-})
-```
-
-## 不稳定测试模式
-
-### 隔离
-
-```typescript
-test('flaky: complex search', async ({ page }) => {
-  test.fixme(true, 'Flaky - Issue #123')
-  // test code...
-})
-
-test('conditional skip', async ({ page }) => {
-  test.skip(process.env.CI, 'Flaky in CI - Issue #123')
-  // test code...
-})
-```
-
-### 识别不稳定性
-
-```bash
-npx playwright test tests/search.spec.ts --repeat-each=10
-npx playwright test tests/search.spec.ts --retries=3
-```
-
-### 常见原因与修复
-
-**竞态条件：**
-
-```typescript
-// Bad: assumes element is ready
-await page.click('[data-testid="button"]')
-
-// Good: auto-wait locator
-await page.locator('[data-testid="button"]').click()
-```
-
-**网络时序：**
-
-```typescript
-// Bad: arbitrary timeout
-await page.waitForTimeout(5000)
-
-// Good: wait for specific condition
-await page.waitForResponse(resp => resp.url().includes('/api/data'))
-```
-
-**动画时序：**
-
-```typescript
-// Bad: click during animation
-await page.click('[data-testid="menu-item"]')
-
-// Good: wait for stability
-await page.locator('[data-testid="menu-item"]').waitFor({ state: 'visible' })
-await page.waitForLoadState('networkidle')
-await page.locator('[data-testid="menu-item"]').click()
-```
-
-## 产物管理
-
-### 截图
-
-```typescript
-await page.screenshot({ path: 'artifacts/after-login.png' })
-await page.screenshot({ path: 'artifacts/full-page.png', fullPage: true })
-await page.locator('[data-testid="chart"]').screenshot({ path: 'artifacts/chart.png' })
-```
-
-### 跟踪记录
-
-```typescript
-await browser.startTracing(page, {
-  path: 'artifacts/trace.json',
-  screenshots: true,
-  snapshots: true,
-})
-// ... test actions ...
-await browser.stopTracing()
-```
-
-### 视频
-
-```typescript
-// In playwright.config.ts
-use: {
-  video: 'retain-on-failure',
-  videosPath: 'artifacts/videos/'
-}
-```
-
-## CI/CD 集成
-
-```yaml
-# .github/workflows/e2e.yml
-name: E2E Tests
-on: [push, pull_request]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - run: npm ci
-      - run: npx playwright install --with-deps
-      - run: npx playwright test
-        env:
-          BASE_URL: ${{ vars.STAGING_URL }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 30
-```
-
-## 测试报告模板
-
-```markdown
-# E2E 测试报告
-
-**日期：** YYYY-MM-DD HH:MM
-**持续时间：** Xm Ys
-**状态：** 通过 / 失败
-
-## 概要
-- 总计：X | 通过：Y (Z%) | 失败：A | 不稳定：B | 跳过：C
-
-## 失败的测试
-
-### test-name
-**文件：** `tests/e2e/feature.spec.ts:45`
-**错误：** 期望元素可见
-**截图：** artifacts/failed.png
-**建议修复：** [description]
-
-## 产物
-- HTML 报告：playwright-report/index.html
-- 截图：artifacts/*.png
-- 视频：artifacts/videos/*.webm
-- 追踪文件：artifacts/*.zip
-```
-
-## 钱包 / Web3 测试
-
-```typescript
-test('wallet connection', async ({ page, context }) => {
-  // Mock wallet provider
-  await context.addInitScript(() => {
-    window.ethereum = {
-      isMetaMask: true,
-      request: async ({ method }) => {
-        if (method === 'eth_requestAccounts')
-          return ['0x1234567890123456789012345678901234567890']
-        if (method === 'eth_chainId') return '0x1'
-      }
-    }
-  })
-
-  await page.goto('/')
-  await page.locator('[data-testid="connect-wallet"]').click()
-  await expect(page.locator('[data-testid="wallet-address"]')).toContainText('0x1234')
-})
-```
-
-## 金融 / 关键流程测试
-
-```typescript
-test('trade execution', async ({ page }) => {
-  // Skip on production — real money
-  test.skip(process.env.NODE_ENV === 'production', 'Skip on production')
-
-  await page.goto('/markets/test-market')
-  await page.locator('[data-testid="position-yes"]').click()
-  await page.locator('[data-testid="trade-amount"]').fill('1.0')
-
-  // Verify preview
-  const preview = page.locator('[data-testid="trade-preview"]')
-  await expect(preview).toContainText('1.0')
-
-  // Confirm and wait for blockchain
-  await page.locator('[data-testid="confirm-trade"]').click()
-  await page.waitForResponse(
-    resp => resp.url().includes('/api/trade') && resp.status() === 200,
-    { timeout: 30000 }
-  )
-
-  await expect(page.locator('[data-testid="trade-success"]')).toBeVisible()
-})
-```
+# 一、技能概述
+
+本技能用于指导 **主会话或 E2E 测试子 Agent** 在业务仓库中完成 E2E 相关工作。它不替代业务仓库的具体命令和平台工具链，而是定义一个稳定的执行闭环：
+
+1. 读取 `e2e-spec.yaml`
+2. 检查环境协议
+3. 补齐或复用脚本
+4. 执行回归
+5. 产出 `e2e-report.md` 与 `e2e-result.json`
+
+**核心原则：**
+
+- **输入结构化**：优先消费 `e2e-spec.yaml`，而不是直接从 PRD 自由提取。
+- **环境先于执行**：先跑 `check-env`，后谈脚本与回归。
+- **范围显式化**：只对本次指定平台负责。
+- **结果结构化**：除了报告，还必须产出可机读的 `e2e-result.json`。
+- **项目规范优先**：业务仓库 `AGENTS.md`、CI 配置和测试目录高于本技能。
+
+---
+
+# 二、用法
+
+## 何时使用
+
+在以下情况 **应 Read 并遵循** 本技能：
+
+1. 需要为新功能、关键改造或严重缺陷补充端到端测试。
+2. 需要根据 `e2e-spec.yaml` 执行指定平台的关键流程验证。
+3. 需要补齐 E2E 脚本、报告模板或结果出口。
+4. 主会话需要委派 `agents/e2e-tester.md` 执行 E2E 设计、脚本实现、执行和报告整理。
+5. 项目已有 E2E 体系，但缺少统一的环境协议和结构化结果。
+
+## 何时不用
+
+以下情况 **不应** 把本技能当作主要入口：
+
+1. 当前任务只涉及单元测试或集成测试。
+2. 用户只是询问测试框架选型，不要求当前仓库落地 E2E 内容。
+3. 项目已有更严格的 E2E 执行标准且用户要求仅按项目侧规则执行。
+
+---
+
+# 三、技能内容
+
+## 1. 前置条件
+
+开始执行 E2E 前，至少完成以下读取与确认：
+
+1. 读取业务仓库根目录 `AGENTS.md`。
+2. 读取当前需求目录中的 `PRD.md`、实现日志与契约。
+3. 优先读取 `e2e-spec.yaml`；若缺失，先使用 `skills/e2e-scenario-planner/SKILL.md` 补齐。
+4. 读取以下规则：
+   - `rules/common/e2e-testing.md`
+   - `rules/common/e2e-platforms.md`
+   - `rules/common/e2e-environment.md`
+
+## 2. 标准输入与输出
+
+### 2.1 标准输入
+
+优先按以下顺序读取：
+
+1. `e2e-spec.yaml`
+2. `acceptance-criteria.md`
+3. `e2e-scenario-matrix.md`
+4. `PRD.md`
+5. 实现日志与契约
+
+### 2.2 标准输出
+
+无论是否补脚本，至少输出：
+
+1. `e2e-report.md`
+2. `e2e-result.json`
+
+建议与 `PRD.md` 同目录输出；若项目另有约定，以项目为准。
+
+## 3. 环境协议
+
+执行前必须检查业务仓库是否提供以下入口或等价命令：
+
+- `scripts/e2e/check-env.sh`
+- `scripts/e2e/bootstrap.sh`
+- `scripts/e2e/seed-data.sh`
+- `scripts/e2e/teardown-data.sh`
+- `docs/testing/e2e-env.md`
+- `docs/testing/e2e-accounts.md`
+
+缺失时按以下方式处理：
+
+- 项目已有框架但缺脚本：补最小入口
+- 项目无框架：转交 `skills/init-e2e-baseline/SKILL.md`
+- 缺账号、构建产物、宿主工具：标记阻塞，不得伪造通过
+
+## 4. 补齐策略分级
+
+当当前项目缺少 E2E 所需依赖、脚本或环境时，统一使用以下分级：
+
+- **A 类：本地未安装**
+  - 项目已声明依赖，仅本地缺失
+  - 可按项目包管理器与审批要求最小补齐
+- **B 类：脚本缺失**
+  - 项目已有框架，但缺少 `check-env`、执行命令或报告出口
+  - 可补最小脚本，不重建目录
+- **C 类：项目无框架**
+  - 不擅自新增第二套方案
+  - 应输出基线建议，并优先使用 `skills/init-e2e-baseline/SKILL.md`
+- **D 类：环境或账号缺失**
+  - 直接标记阻塞
+  - 写清人工准备步骤和残余风险
+
+## 5. 分步流程
+
+### 5.1 识别范围
+
+从 `e2e-spec.yaml` 读取：
+
+- `scope_platforms`
+- `happy_paths`
+- `failure_paths`
+- `platform_specific_paths`
+- `out_of_scope`
+- `release_blockers`
+
+若 `e2e-spec.yaml` 缺失这些字段，不进入执行，先补规格。
+
+### 5.2 检查环境
+
+按项目命令运行 `check-env`，并记录：
+
+- 环境状态
+- 缺失分类
+- 是否需要 `bootstrap`
+
+若 `check-env` 不存在，但项目有等价脚本，可按项目入口执行；否则归类为 `脚本缺失`。
+
+### 5.3 准备数据
+
+执行 `seed-data` 前，先确认：
+
+- 账号来源
+- 数据清理策略
+- 是否影响其他环境
+
+没有可重复初始化的数据入口时，必须在报告中标为风险。
+
+### 5.4 执行最小场景
+
+先执行：
+
+1. smoke
+2. 一个主成功路径
+3. 一个关键失败路径或平台特有路径
+
+确认失败原因符合预期后，再扩大回归范围。
+
+### 5.5 产出结果
+
+`e2e-report.md` 用于人读，`e2e-result.json` 用于主流程或 CI 消费。
+
+`e2e-result.json` 最低字段：
+
+- `requirement_id`
+- `platforms_requested`
+- `platforms_executed`
+- `scenarios_total`
+- `passed`
+- `failed`
+- `blocked`
+- `not_required`
+- `missing_dependencies`
+- `missing_scripts`
+- `missing_env`
+- `commands_run`
+- `artifacts`
+- `release_decision`
+- `next_actions`
+
+## 6. TDD 实施
+
+本技能会编写和修改测试脚本，必须遵循 **RED → GREEN → REFACTOR**。
+
+1. **RED**：先写或补一个失败的 E2E 场景，并确认失败原因与当前缺口一致。
+2. **GREEN**：补最小脚本或配置让场景通过。
+3. **REFACTOR**：在场景通过后抽取页面对象、公共等待逻辑和 fixture。
+4. **禁止**：
+   - 跳过 `check-env`
+   - 直接写“全部通过”但没有 `commands_run`
+   - 用长时间 `sleep` 掩盖同步问题
+   - 缺规格时靠猜测直接补脚本
+
+## 7. 交付要求
+
+完成 E2E 任务后，至少交付以下适用项：
+
+1. 测试脚本改动
+2. `e2e-report.md`
+3. `e2e-result.json`
+4. 实际执行命令
+5. artifacts 路径
+6. 阻塞分类和下一步建议
+
+---
+
+# 四、行为边界
+
+1. **不把结构化输入降级回自由文本**：有 `e2e-spec.yaml` 时不得绕过。
+2. **不绕过环境协议**：未检查环境前，不得宣称已可执行。
+3. **不强推新框架**：项目已有稳定方案时不得切换体系。
+4. **不虚构多端覆盖**：只跑了 Web，不得宣称 H5 或 Electron 已覆盖。
+5. **不混淆状态**：未要求、阻塞、待补、失败必须分类清晰。
+
+---
+
+# 五、快速检查清单
+
+- [ ] 已读取 `e2e-spec.yaml`
+- [ ] 已读取 `rules/common/e2e-testing.md`、`rules/common/e2e-platforms.md`、`rules/common/e2e-environment.md`
+- [ ] 已执行或检查 `check-env`
+- [ ] 已明确使用 A/B/C/D 哪一种补齐策略
+- [ ] 已执行最小 smoke 和至少一个关键场景
+- [ ] 已输出 `e2e-report.md`
+- [ ] 已输出 `e2e-result.json`
+- [ ] `commands_run` 与 artifacts 路径已记录
+- [ ] 未要求、阻塞、待补、失败已明确分类

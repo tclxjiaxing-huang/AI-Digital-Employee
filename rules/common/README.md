@@ -13,6 +13,9 @@
 | `database.md` | 权威 | 数据库建模、事务、SQL 与迁移规范 |
 | `security.md` | 权威 | 安全检查和安全响应流程 |
 | `testing.md` | 权威 | 测试层级、TDD 和覆盖策略 |
+| `e2e-testing.md` | 权威 | Web、H5、iOS、Android、小程序、Electron 的跨端 E2E 规范 |
+| `e2e-platforms.md` | 权威 | 跨端 E2E 的平台差异与报告要求 |
+| `e2e-environment.md` | 权威 | E2E 环境准备、账号、脚本入口与产物目录协议 |
 | `patterns.md` | 摘要 | 常见模式速查，不替代 `ddd.md` 等权威文件 |
 | `agents.md` | 摘要 | Agent 编排建议，不替代领域规则 |
 | `hooks.md` | 摘要 | 工具与流程钩子建议 |

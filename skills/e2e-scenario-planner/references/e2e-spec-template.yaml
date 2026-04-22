@@ -1,0 +1,65 @@
+feature: user-order-workflow
+requirement_path: docs/PRD/260422/sample-order/PRD.md
+scope_platforms:
+  - H5
+  - Electron
+preconditions:
+  - user is logged in with sandbox account
+  - target product inventory exists
+accounts:
+  primary_buyer:
+    source: docs/testing/e2e-accounts.md
+    role: buyer
+fixtures:
+  seed_mode: order-smoke
+  reset_command: scripts/e2e/seed-data.sh
+happy_paths:
+  - id: h5_place_order_success
+    title: H5 user places an order successfully
+    platforms:
+      - H5
+    preconditions:
+      - buyer account has valid address
+    steps:
+      - open order entry page
+      - add one item to cart
+      - submit order
+    assertions:
+      - order confirmation page is visible
+      - order status is pending_payment
+failure_paths:
+  - id: h5_session_expired_redirects_to_login
+    title: H5 redirects to login when session is expired
+    platforms:
+      - H5
+    preconditions:
+      - session token is expired
+    steps:
+      - open order confirmation page
+      - attempt to submit order
+    expected_failure_signal:
+      - login page is shown
+      - no order is created
+platform_specific_paths:
+  - id: electron_export_receipt
+    title: Electron exports receipt to local filesystem
+    platforms:
+      - Electron
+    platform_reason: desktop client owns local export capability
+    steps:
+      - open paid order detail page
+      - click export receipt
+    assertions:
+      - export success toast is visible
+      - file appears in configured download directory
+out_of_scope:
+  - platform: Web
+    reason: this release only ships to H5 and Electron
+  - platform: iOS
+    reason: mobile app is not in current release scope
+release_blockers:
+  - h5_place_order_success
+  - electron_export_receipt
+artifacts:
+  report_path: docs/PRD/260422/sample-order/e2e-report.md
+  result_json_path: docs/PRD/260422/sample-order/e2e-result.json

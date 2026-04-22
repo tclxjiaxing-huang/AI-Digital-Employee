@@ -31,6 +31,10 @@
 - `common/ddd.md`：DDD 和模块边界唯一权威。
 - `backend/interface-documentation.md`：后端模块文档与接口文档唯一权威。
 - `common/api.md`：API 契约和响应格式唯一权威。
+- `common/testing.md`：测试分层、TDD 与覆盖策略唯一权威。
+- `common/e2e-testing.md`：跨端 E2E 测试范围、执行与报告规范唯一权威。
+- `common/e2e-platforms.md`：跨端 E2E 平台差异与报告字段唯一权威。
+- `common/e2e-environment.md`：跨端 E2E 环境准备、账号、脚本入口与产物目录唯一权威。
 
 ## 使用原则
 
