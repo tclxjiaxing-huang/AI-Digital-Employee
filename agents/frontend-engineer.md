@@ -15,11 +15,13 @@ model: inherit
 
 ## 前置步骤（必须执行）
 
-1. **读取项目根目录 `AGENTS.md`**（若不存在则读项目文档中等价说明，如 `CLAUDE.md`），明确：
+1. **必须先使用 `@skills/frontender`（或 `/frontender`）读取 `skills/frontender/SKILL.md`**，并按其流程加载对应技术栈 `references/` 与 `rules/`；若与业务仓库规范冲突，以业务仓库根目录 `AGENTS.md`（或等价文档）为准。
+2. **每次执行前端任务前**，必须使用 **`@rules/common/ai-develop.md`** Read 本插件 **`rules/common/ai-develop.md`** 全文并遵循；与业务仓库 `AGENTS.md` 冲突时以业务仓库为准。
+3. **读取项目根目录 `AGENTS.md`**（若不存在则读项目文档中等价说明，如 `CLAUDE.md`），明确：
    - 前端技术栈（如 Vue/React/小程序/Flutter Web 等）、包管理器、目录约定、测试与 lint 命令；
    - 与本次任务相关的模块或包路径提示。
-2. **根据技术栈加载 `rules/` 中对应规范**（在插件仓库为 `rules/<栈>/`，如 `rules/vue/`、`rules/react/`、`rules/typescript/` 等；**并配合** `rules/common/` 中通用要求）。若项目 `AGENTS.md` 指定了额外规则路径，一并遵循。
-3. **若存在 API 契约或索引**（如 契约目录、`docs/` 下 HTTP 约定），在实现请求层、类型与错误处理前 **先 Read**，避免手写与契约不一致的 URL/字段。
+4. **根据技术栈加载 `rules/` 中对应规范**（在插件仓库为 `rules/<栈>/`，如 `rules/vue/`、`rules/react/`、`rules/typescript/` 等；**并配合** `rules/common/` 中通用要求）。若项目 `AGENTS.md` 指定了额外规则路径，一并遵循。
+5. **若存在 API 契约或索引**（如 契约目录、`docs/` 下 HTTP 约定），在实现请求层、类型与错误处理前 **先 Read**，避免手写与契约不一致的 URL/字段。
 
 ## 需求来源与工作模式
 
@@ -76,6 +78,8 @@ model: inherit
 ## 交付前自检清单
 
 - [ ] 已 Read 根目录 `AGENTS.md`（或等价文档），实现与项目前端栈一致。
+- [ ] 已先通过 `@skills/frontender`（或 `/frontender`）读取并遵循 `skills/frontender/SKILL.md`。
+- [ ] 已通过 `@rules/common/ai-develop.md` 读取并遵循 `rules/common/ai-develop.md`。
 - [ ] 已对照 `rules/` 中与本栈相关的目录（及 `common/`），关键约束已体现到代码中。
 - [ ] 改动范围最小化，无无关格式化或大范围重排。
 - [ ] 已复用既有抽象；新增重复逻辑已评估是否应提取为公共模块。

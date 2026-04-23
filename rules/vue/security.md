@@ -1,7 +1,5 @@
 ---
 description: Vue 单文件组件与前端工程中的常见安全注意项；与 rules/vue/coding-style.md 配套；构建与部署层（CSP、HTTPS）见项目基础设施规范
-globs: /**/*.{vue}
-alwaysApply: false
 ---
 
 # Vue 编码安全规范（常见注意项）

@@ -1,7 +1,5 @@
 ---
 description: Vue 单文件组件（.vue）的基本代码结构与块内顺序约定；细则见同目录 coding-style.md
-globs: /**/*.{vue}
-alwaysApply: false
 ---
 
 # Vue 单文件组件基本结构

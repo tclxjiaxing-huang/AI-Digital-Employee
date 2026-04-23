@@ -1,10 +1,6 @@
 ---
 description: Vue 编码完成后的快速质检
-globs: /**/*.{vue}
-alwaysApply: false
 ---
-
-# Vue Hooks
 
 编码完成后，对本次新增或改动的 `.vue`：
 

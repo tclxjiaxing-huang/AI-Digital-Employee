@@ -34,6 +34,7 @@
 - `backend/outbound-integration.md`：后端出站集成治理唯一权威。
 - `backend/local-startup.md`：后端本地启动、Runtime 模式与 E2E 启动契约唯一权威。
 - `common/api.md`：API 契约和响应格式唯一权威。
+- `typescript/coding-style.md`：`.ts` / `.tsx` 语言与类型系统基线唯一权威；`typescript/patterns.md`、`security.md`、`testing.md`、`hooks.md` 为同目录补充（React/Vue 组件专项仍以 `react/`、`vue/` 为准）。
 
 ## 使用原则
 

@@ -1,7 +1,5 @@
 ---
-description: 仅适用于 .vue 单文件组件的编码规范；按 template / script / style 分节；TypeScript 语言约定见 rules/typescript/coding-style.md；目录见同目录 vue-standards.md
-globs: /**/*.{vue}
-alwaysApply: false
+description: 仅适用于 .vue 单文件组件的编码规范；按 template / script / style 分节；TypeScript 语言约定见 rules/typescript/coding-style.md；
 ---
 
 # Vue 编码风格（团队基线）
@@ -10,8 +8,6 @@ alwaysApply: false
 
 **栈（示例）**：Vue 3 组合式 API + 实用类 CSS（如 Tailwind）。以下约束为 **AI 生成与修改代码时的默认行为**；若与文件内既有风格冲突，以**该文件/同目录既有写法**为准。
 
-**与项目层级规范的关系**：组件放在哪一目录、`views`/`components`/`stores` 如何划分，见同目录 **`vue-standards.md`**。
-
 **阅读方式**：全文按 **`<template>` → `<script>` → `<style>`** 三节组织；生成或审查单文件时，请三节一并满足。**`<script setup lang="ts">` 内的 TypeScript 约定**以 **`rules/typescript/coding-style.md`** 为准。
 
 ---
@@ -19,7 +15,6 @@ alwaysApply: false
 ## 单文件组件（SFC）总览
 
 - 单文件模板或逻辑过长：**必须**拆成子组件或 composables，而不是继续堆在同一文件。
-- **可复用**组件放在团队约定的共享目录（见 **`vue-standards.md`**）；**仅某功能使用**的放在该功能目录下。
 - **不要**为单个组件单独建 `index.ts` 做 barrel；使用方直接引用 `.vue`（或与项目一致的显式路径）。
 - 全项目 **4 空格** 缩进（若仓库另有约定，以仓库为准）。
 - `<script>`、`<style>`：**块内代码首行顶格**（不整体再缩进一层）。
