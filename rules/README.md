@@ -38,6 +38,7 @@
 - `common/e2e-testing.md`：跨端 E2E 测试范围、执行与报告规范唯一权威。
 - `common/e2e-platforms.md`：跨端 E2E 平台差异与报告字段唯一权威。
 - `common/e2e-environment.md`：跨端 E2E 环境准备、账号、脚本入口与产物目录唯一权威。
+- `typescript/coding-style.md`：`.ts` / `.tsx` 语言与类型系统基线唯一权威；`typescript/patterns.md`、`security.md`、`testing.md`、`hooks.md` 为同目录补充（React/Vue 组件专项仍以 `react/`、`vue/` 为准）。
 
 ## 使用原则
 
