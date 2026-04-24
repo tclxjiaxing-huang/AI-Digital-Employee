@@ -193,12 +193,11 @@ digraph main_flow {
 
 依据 PRD 判断是否需要 **`frontend-engineer`**、**`backend-engineer`** 实现（或两者）。**所有实现类编辑**（源码、测试、与实现强相关的配置）均须由 **对应** `frontend-engineer` / `backend-engineer` **完成**，主会话 **严禁** 亲自改代码「抢实现」。
 
-| 情形            | 行动                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **仅 `frontend-engineer`**      | **委派** **`frontend-engineer`**（`agents/frontend-engineer.md`），严格依据 PRD 在业务仓库中实现。                                                                                                                                                                                                                                                                                                                                                        |
-| **仅 `backend-engineer`**      | **委派** **`backend-engineer`**（`agents/backend-engineer.md`，若仓库已提供），严格依据 PRD 实现；默认以受影响模块 `interfaces.md` 作为详细契约来源。若项目要求维护共享契约索引，或该接口后续需供前端/其他团队发现，则同步更新 `docs/api-contract.md`（或项目约定路径）。                                                                                                                                                                                |
+| 情形 | 行动 |
+| --- | --- |
+| **仅 `frontend-engineer`** | **委派** **`frontend-engineer`**（`agents/frontend-engineer.md`），严格依据 PRD 在业务仓库中实现。 |
+| **仅 `backend-engineer`** | **委派** **`backend-engineer`**（`agents/backend-engineer.md`，若仓库已提供），严格依据 PRD 实现；默认以受影响模块 `interfaces.md` 作为详细契约来源。若项目要求维护共享契约索引，或该接口后续需供前端/其他团队发现，则同步更新 `docs/api-contract.md`（或项目约定路径）。 |
 | **`frontend-engineer` + `backend-engineer`** | **先** 维护/更新 **`docs/api-contract.md`**（或项目约定契约路径）作为**跨端共享契约索引**：契约的 **条文定稿** 须通过 **委派**（默认由 **`backend-engineer`** 或与 `AGENTS.md` 约定角色）写入，与 PRD 一致；若项目同时要求后端模块 `interfaces.md` 承载详细契约，则**共享索引与受影响模块详细契约都必须同步更新**。主会话负责对齐意图与顺序，**不得** 独自写完契约代替委派。再依据 **最新契约** **同时委派** `frontend-engineer` 与 `backend-engineer` **并行**开发，减少联调偏差。 |
-
 若项目 `AGENTS.md` 将契约命名为其他路径（如 `docs/contract.md`），以项目文档为准，但须保证 **联调前契约与 PRD 一致且为单一事实来源**。仅后端场景下，受影响模块 `interfaces.md` 是默认详细契约来源；若项目采用模块级详细契约文档，`docs/api-contract.md` 负责**共享索引与跨端发现**，**不替代** 模块 `interfaces.md` 的详细定义职责。
 
 **Gate（步骤关）**
@@ -232,14 +231,14 @@ digraph main_flow {
 
 ## 与子 Agent、文档的对应关系
 
-| 环节           | 子 Agent / 技能                                                              | 典型产物                                                                                        |
-| -------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| 需求规格 / PRD | `product-manager`（`agents/product-manager.md`；**必须委派**；主会话不代写 PRD 全文） | `docs/PRD/.../PRD.md`                                                                           |
-| 前后端联调节点 | 主会话 **协调顺序**；**契约条文** 由 **委派** `backend-engineer`（或 `AGENTS.md` 约定角色）落盘 | `docs/api-contract.md`（共享索引）+ 受影响模块 `interfaces.md`（详细契约，若项目采用）          |
-| 实现           | `frontend-engineer` / `backend-engineer`（**必须委派**；主会话不改业务代码） | 业务代码与测试、`frontend-log.md` / `backend-log.md`（PRD 同目录）或 `docs/changelog/` 交付说明 |
-| 审查           | `code-reviewer`（**必须委派**；主会话不代写审查报告全文）                    | `docs/PRD/.../code-review-report.md`（及修复日志）                                              |
-| E2E（按项目或需求需要时） | `e2e-tester` + `skills/e2e-scenario-planner/SKILL.md`                          | `acceptance-criteria.md`、`e2e-scenario-matrix.md`、`e2e-spec.yaml`、`e2e-report.md`、`e2e-result.json` |
-| 提交           | `git-commit` 技能（若有）；主会话可执行 git 与说明                           | Git 本地提交记录                                                                                |
+| 环节 | 子 Agent / 技能 | 典型产物 |
+| --- | --- | --- |
+| 需求规格 / PRD | `product-manager`（`agents/product-manager.md`；**必须委派**；主会话不代写 PRD 全文） | `docs/PRD/.../PRD.md` |
+| 前后端联调节点 | 主会话 **协调顺序**；**契约条文** 由 **委派** `backend-engineer`（或 `AGENTS.md` 约定角色）落盘 | `docs/api-contract.md`（共享索引）+ 受影响模块 `interfaces.md`（详细契约，若项目采用） |
+| 实现 | `frontend-engineer` / `backend-engineer`（**必须委派**；主会话不改业务代码） | 业务代码与测试、`frontend-log.md` / `backend-log.md`（PRD 同目录）或 `docs/changelog/` 交付说明 |
+| 审查 | `code-reviewer`（**必须委派**；主会话不代写审查报告全文） | `docs/PRD/.../code-review-report.md`（及修复日志） |
+| E2E（按项目或需求需要时） | `e2e-tester` + `skills/e2e-scenario-planner/SKILL.md` | `acceptance-criteria.md`、`e2e-scenario-matrix.md`、`e2e-spec.yaml`、`e2e-report.md`、`e2e-result.json` |
+| 提交 | `git-commit` 技能（若有）；主会话可执行 git 与说明 | Git 本地提交记录 |
 
 若本插件仓库的 `agents/` 中暂未包含某角色文件（如 `backend-engineer.md`、`code-reviewer.md`），以根目录 **`AGENTS.md` 目录地图** 与业务项目实际配置为准，委派时保持 **职责等价**（`product-manager` / `frontend-engineer` / `backend-engineer` / `code-reviewer`）即可。
 
