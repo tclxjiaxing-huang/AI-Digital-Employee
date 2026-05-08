@@ -1,5 +1,6 @@
 feature: user-order-workflow
 requirement_path: docs/PRD/260422/sample-order/PRD.md
+test_plan_path: docs/PRD/260422/sample-order/e2e-test-plan.md
 scope_platforms:
   - H5
   - Electron
@@ -16,6 +17,8 @@ fixtures:
 happy_paths:
   - id: h5_place_order_success
     title: H5 user places an order successfully
+    case_ids:
+      - CASE-001
     platforms:
       - H5
     preconditions:
@@ -30,6 +33,8 @@ happy_paths:
 failure_paths:
   - id: h5_session_expired_redirects_to_login
     title: H5 redirects to login when session is expired
+    case_ids:
+      - CASE-002
     platforms:
       - H5
     preconditions:
@@ -43,6 +48,8 @@ failure_paths:
 platform_specific_paths:
   - id: electron_export_receipt
     title: Electron exports receipt to local filesystem
+    case_ids:
+      - CASE-003
     platforms:
       - Electron
     platform_reason: desktop client owns local export capability

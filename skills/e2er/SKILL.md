@@ -1,15 +1,15 @@
 ---
 name: e2er
 description: >-
-  在需要设计、实现或执行端到端测试时启用；覆盖 Web、H5、iOS、Android、小程序与 Electron
-  客户端的关键用户流程验证，并要求使用 e2e-spec.yaml、环境协议和结构化结果输出。
+  在需要执行端到端测试、补齐 E2E 执行脚本、检查 E2E 环境或输出结构化测试结果时启用；
+  要求消费 PRD 派生的 e2e-spec.yaml 与 e2e-test-plan.md，并遵循环境协议和结果格式。
 ---
 
 # 一、技能概述
 
-本技能用于指导 **主会话或 E2E 测试子 Agent** 在业务仓库中完成 E2E 相关工作。它不替代业务仓库的具体命令和平台工具链，而是定义一个稳定的执行闭环：
+本技能用于指导 **主会话或 E2E 测试子 Agent** 在业务仓库中完成 E2E 执行工作。它不负责从 PRD 规划测试场景，也不替代业务仓库的具体命令和平台工具链，而是定义一个稳定的执行闭环：
 
-1. 读取 `e2e-spec.yaml`
+1. 读取 PRD 派生的 `e2e-spec.yaml` 与 `e2e-test-plan.md`
 2. 检查环境协议
 3. 补齐或复用脚本
 4. 执行回归
@@ -18,6 +18,7 @@ description: >-
 **核心原则：**
 
 - **输入结构化**：优先消费 `e2e-spec.yaml`，而不是直接从 PRD 自由提取。
+- **PRD 派生输入**：`e2e-spec.yaml` 与 `e2e-test-plan.md` 必须来自 PRD；不得用实现日志、changelog、契约或源码反推测试范围。
 - **环境先于执行**：先跑 `check-env`，后谈脚本与回归。
 - **范围显式化**：只对本次指定平台负责。
 - **结果结构化**：除了报告，还必须产出可机读的 `e2e-result.json`。
@@ -34,7 +35,7 @@ description: >-
 1. 需要为新功能、关键改造或严重缺陷补充端到端测试。
 2. 需要根据 `e2e-spec.yaml` 执行指定平台的关键流程验证。
 3. 需要补齐 E2E 脚本、报告模板或结果出口。
-4. 主会话需要委派 `agents/e2e-tester.md` 执行 E2E 设计、脚本实现、执行和报告整理。
+4. 主会话需要委派 `agents/e2e-tester.md` 执行 E2E 脚本实现、测试执行和报告整理。
 5. 项目已有 E2E 体系，但缺少统一的环境协议和结构化结果。
 
 ## 何时不用
@@ -44,6 +45,7 @@ description: >-
 1. 当前任务只涉及单元测试或集成测试。
 2. 用户只是询问测试框架选型，不要求当前仓库落地 E2E 内容。
 3. 项目已有更严格的 E2E 执行标准且用户要求仅按项目侧规则执行。
+4. 当前任务是从 PRD 生成 `e2e-test-plan.md` 或 `e2e-spec.yaml`；此时使用 `skills/e2e-scenario-planner/SKILL.md`。
 
 ---
 
@@ -54,8 +56,8 @@ description: >-
 开始执行 E2E 前，至少完成以下读取与确认：
 
 1. 读取业务仓库根目录 `AGENTS.md`。
-2. 读取当前需求目录中的 `PRD.md`、实现日志与契约。
-3. 优先读取 `e2e-spec.yaml`；若缺失，先使用 `skills/e2e-scenario-planner/SKILL.md` 补齐。
+2. 读取当前需求目录中的 `PRD.md`。
+3. 优先读取 PRD 同目录的 `e2e-spec.yaml` 与 `e2e-test-plan.md`；若缺失，先转入 `skills/e2e-scenario-planner/SKILL.md` 仅根据 PRD 补齐，本技能不自行规划场景。
 4. 读取以下规则：
    - `rules/common/e2e-testing.md`
    - `rules/common/e2e-platforms.md`
@@ -68,10 +70,12 @@ description: >-
 优先按以下顺序读取：
 
 1. `e2e-spec.yaml`
-2. `acceptance-criteria.md`
-3. `e2e-scenario-matrix.md`
-4. `PRD.md`
-5. 实现日志与契约
+2. `e2e-test-plan.md`
+3. `PRD.md`
+
+上述输入必须是 PRD 派生资产。实现日志、changelog、接口契约和源码只能用于执行阶段排障、定位失败原因或判断阻塞，不能参与生成或修改 `e2e-spec.yaml` 与 `e2e-test-plan.md` 的业务规则。
+
+若 `e2e-spec.yaml` 或 `e2e-test-plan.md` 缺失、来源不明或不满足 PRD-only 约束，先停止执行并交给 `skills/e2e-scenario-planner/SKILL.md` 处理。
 
 ### 2.2 标准输出
 
@@ -216,12 +220,16 @@ description: >-
 3. **不强推新框架**：项目已有稳定方案时不得切换体系。
 4. **不虚构多端覆盖**：只跑了 Web，不得宣称 H5 或 Electron 已覆盖。
 5. **不混淆状态**：未要求、阻塞、待补、失败必须分类清晰。
+6. **不以实现反推规格**：PRD 之外的信息只用于排障和阻塞说明，不用于新增或改写 E2E 用例与场景。
+7. **不替代场景规划技能**：本技能不负责生成 `e2e-test-plan.md` 或 `e2e-spec.yaml`；缺失时转 `e2e-scenario-planner`。
 
 ---
 
 # 五、快速检查清单
 
 - [ ] 已读取 `e2e-spec.yaml`
+- [ ] 已读取 `e2e-test-plan.md`
+- [ ] 已确认 `e2e-spec.yaml` 与 `e2e-test-plan.md` 为 PRD 派生输入
 - [ ] 已读取 `rules/common/e2e-testing.md`、`rules/common/e2e-platforms.md`、`rules/common/e2e-environment.md`
 - [ ] 已执行或检查 `check-env`
 - [ ] 已明确使用 A/B/C/D 哪一种补齐策略

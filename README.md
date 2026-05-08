@@ -65,7 +65,7 @@
 4. **主会话验收 PRD**；通过后 **委派前端 / 后端子 agent**（按实际需要可仅一方或双方）按 PRD 实现。
 5. **前端、后端子 agent 依次交付**实现产物；**交付说明与本次需求文档同目录存放**（例如 `docs/PRD/<本次需求>/frontend-log.md`、`backend-log.md`，与 `PRD.md` 并列；文件名可按项目统一约定）。
 6. **主会话委派代码审查子 agent**，依据 PRD 与规范审查变更；若有结论，组织 **实现子 agent 修复** 直至满足约定。
-7. **主会话委派 E2E 测试子 agent** 执行端到端测试，并 **输出测试报告**（建议与本次 PRD 目录或项目约定位置一致，便于联调与发布核对）。
+7. **主会话先使用 `e2e-scenario-planner`** 仅根据 `PRD.md` 生成结构化 E2E 输入资产：`e2e-test-plan.md`、`e2e-spec.yaml`；随后 **委派 `e2e-tester`** 按 `skills/e2er/SKILL.md` 执行端到端测试、回写用例状态并 **输出测试报告**（建议与本次 PRD 目录或项目约定位置一致，便于联调与发布核对）。
 8. **使用 git-commit 技能**（若已配置）完成规范提交：见 [skills/git-commit/SKILL.md](skills/git-commit/SKILL.md)。
 
 更严格的主会话编排、与 `agents/` 产物对应关系及委派边界，见 `skills/using-digital-employee/SKILL.md`（若存在）。
