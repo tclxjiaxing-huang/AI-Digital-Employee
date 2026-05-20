@@ -1,7 +1,7 @@
 ---
 name: tcai
 description: >-
-  AI 数字员工启动边界：在用户使用 /tcai 或准备按数字员工规范交付前，判定当前项目是否已具备 init-project 产物；缺失则先执行 init-project。
+  AI 数字员工启动边界：仅在用户显式使用 /tcai 指令时启用，判定当前项目是否已具备 init-project 产物；缺失则先执行 init-project。
   用户显式使用 /tcai 且需编码时：须先通过 Cursor Task 委派子 Agent 落盘 PRD/实现/审查，主会话禁止代写；端到端步骤与工具约定见 skills/using-digital-employee/SKILL.md。
 ---
 
@@ -9,6 +9,7 @@ description: >-
 
 本技能为使用数字人启动器
 
+- 只有用户显式使用 **`/tcai`** 指令时，才允许启动本技能；未显式 `/tcai` 时，不得因普通编码诉求或提到「数字员工」而自动进入。
 - 启动前需要**判定「是否已具备使用 AI 数字员工的最低项目准入条件」**，并在缺失时 **引导先执行 `skills/init-project/SKILL.md`**。
 - **主流程（澄清 → PRD → 契约 → 委派 → 审查 → 提交等）** 不在此重复，主会话须 **Read** `skills/using-digital-employee/SKILL.md` 并按其执行。
 - 可选：在业务仓库维护 **技能索引说明文档**（路径见下文），便于按流程快速查阅「何时用哪个技能」。
@@ -23,8 +24,8 @@ description: >-
 
 在以下情况 **应 Read 并遵循** 本技能：
 
-1. 用户显式使用 **`/tcai`**，或明确表示要按 **AI 数字员工** 规范做开发/改造/修缺陷类交付。
-2. 主会话即将按 `using-digital-employee` 编排前，需确认 **当前仓库是否已初始化**。
+1. 用户当前请求中显式使用 **`/tcai`**（包括 Cursor Command: `tcai`）。
+2. `/tcai` 已触发后，主会话即将按 `using-digital-employee` 编排前，需确认 **当前仓库是否已初始化**。
 
 ### `/tcai` 强制约定（与体量无关）
 
@@ -46,9 +47,10 @@ description: >-
 
 ## 何时不用
 
-1. **纯问答**、与是否接入数字员工无关 — 不必做启动判定。
-2. 用户 **仅** 要求执行 `init-project`（如 `/init`）— 直接按 `init-project` 技能执行即可，无需再走本条的「未就绪分支」叙事。
-3. 子 Agent 已受委派执行单一环节 — 见 `using-digital-employee` 文首 `<SUBAGENT-STOP>`。
+1. 当前请求 **未显式使用 `/tcai`** — 无论是纯问答、普通编码、改配置、修 bug，还是只提到「AI 数字员工」，均不做本技能启动判定。
+2. **纯问答**、与是否接入数字员工无关 — 不必做启动判定。
+3. 用户 **仅** 要求执行 `init-project`（如 `/init`）— 直接按 `init-project` 技能执行即可，无需再走本条的「未就绪分支」叙事。
+4. 子 Agent 已受委派执行单一环节 — 见 `using-digital-employee` 文首 `<SUBAGENT-STOP>`。
 
 ---
 
@@ -107,10 +109,10 @@ description: >-
 
 | 文档 | 职责 |
 |------|------|
-| **本技能（tcai）** | 启动边界 + init 产物检查 + **`/tcai` 时强制完整主流程（不因体量省略）** + 技能索引文档建议 |
+| **本技能（tcai）** | 显式 `/tcai` 启动边界 + init 产物检查 + **`/tcai` 时强制完整主流程（不因体量省略）** + 技能索引文档建议 |
 | **`using-digital-employee`** | 纯回答 vs 需编码、步骤 1～8、PRD/契约/审查/提交等 **完整主会话流程** |
 
-用户已显式 **`/tcai`** 且诉求为 **需编码** 时，主流程以 **`using-digital-employee`** 为准，并受上文 **「`/tcai` 强制约定」** 约束（不因任务小跳过环节）。
+用户已显式 **`/tcai`** 且诉求为 **需编码** 时，主流程以 **`using-digital-employee`** 为准，并受上文 **「`/tcai` 强制约定」** 约束（不因任务小跳过环节）。未显式 `/tcai` 时，不读取也不执行 `using-digital-employee` 主流程。
 
 ---
 
@@ -127,6 +129,7 @@ description: >-
 # 快速检查清单
 
 - [ ] 已确认目标仓库根路径
+- [ ] 当前请求已显式使用 **`/tcai`**；未使用时未启动本技能
 - [ ] 已按上表检查 `AGENTS.md` 与 `docs/` 下约定项是否齐全（或以项目 `AGENTS.md` 为准）
 - [ ] 未齐全则已执行或计划先执行 `init-project`，再进入 `using-digital-employee`
 - [ ] 若用户显式 **`/tcai`** 且为编码类诉求：已按 **`/tcai` 强制约定** 走完整主流程；已用 **`Task`** 委派 `product-manager` / `frontend-engineer` / `backend-engineer` / `code-reviewer`（按需），**未**自写 `docs/PRD/**/PRD.md`、业务实现路径、`**/code-review-report.md` 冒充已委派
